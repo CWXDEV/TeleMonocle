@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>15.0</LangVersion>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <Deterministic>true</Deterministic>
+    <TeleMonoclePlatform Condition="'$(TeleMonoclePlatform)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">windows</TeleMonoclePlatform>
+    <TeleMonoclePlatform Condition="'$(TeleMonoclePlatform)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">macos</TeleMonoclePlatform>
+    <TeleMonoclePlatform Condition="'$(TeleMonoclePlatform)' == ''">linux</TeleMonoclePlatform>
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)/packages.$(TeleMonoclePlatform).lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+</Project>

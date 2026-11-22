@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="'$(TeleMonoclePlatform)' == 'windows'">Assets/TeleMonocle.ico</ApplicationIcon>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/TeleMonocle.png" />
+    <ProjectReference Include="../TeleMonocle.Core/TeleMonocle.Core.csproj" />
+    <ProjectReference Include="../TeleMonocle.Media/TeleMonocle.Media.csproj" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="LibVLCSharp.Avalonia" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Condition="'$(TeleMonoclePlatform)' == 'windows'" />
+    <PackageReference Include="VideoLAN.LibVLC.Mac" Condition="'$(TeleMonoclePlatform)' == 'macos'" />
+  </ItemGroup>
+  <Target Name="GenerateBuildVlcPluginCache" AfterTargets="Build"
+          Condition="$([MSBuild]::IsOSPlatform('Windows')) and '$(TeleMonoclePlatform)' == 'windows' and '$(DesignTimeBuild)' != 'true' and '$(PublishAot)' != 'true' and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == '$(NETCoreSdkRuntimeIdentifier)')">
+    <Exec Command="&quot;$(TargetDir)$(AssemblyName).exe&quot; --generate-plugin-cache" />
+    <Error Condition="!Exists('$(TargetDir)libvlc/$(NETCoreSdkRuntimeIdentifier)/plugins/plugins.dat')" Text="LibVLC plugin cache generation failed for the build output." />
+  </Target>
+  <Target Name="GeneratePublishedVlcPluginCache" AfterTargets="Publish"
+          Condition="$([MSBuild]::IsOSPlatform('Windows')) and '$(TeleMonoclePlatform)' == 'windows' and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == '$(NETCoreSdkRuntimeIdentifier)')">
+    <Exec Command="&quot;$(PublishDir)$(AssemblyName).exe&quot; --generate-plugin-cache" />
+    <Error Condition="!Exists('$(PublishDir)libvlc/$(NETCoreSdkRuntimeIdentifier)/plugins/plugins.dat')" Text="LibVLC plugin cache generation failed for the published output." />
+  </Target>
+</Project>

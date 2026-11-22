@@ -1,0 +1,317 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:TeleMonocle.Desktop" xmlns:images="using:TeleMonocle.Desktop.Images"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
+        x:Class="TeleMonocle.Desktop.MainWindow" x:DataType="local:MainViewModel"
+        Title="{Binding FileName}" Icon="/Assets/TeleMonocle.png" Width="1180" Height="800" MinWidth="900" MinHeight="600"
+        Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource ContentForegroundBrush}" DragDrop.AllowDrop="True">
+  <Window.Styles>
+    <Style Selector="Button.caption">
+      <Setter Property="Width" Value="46" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Slider.trim">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Height="32" Background="Transparent">
+            <Border Height="4" Margin="14,12,14,0" CornerRadius="2" Background="{DynamicResource MutedForegroundBrush}"
+                    Opacity="0.55" VerticalAlignment="Center" IsHitTestVisible="False" />
+            <Track x:Name="PART_Track" Orientation="Horizontal" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                   Value="{TemplateBinding Value, Mode=TwoWay}">
+              <Track.Thumb>
+                <Thumb Width="28" Height="32" Focusable="False">
+                  <Thumb.Template>
+                    <ControlTemplate>
+                      <Grid Background="Transparent">
+                        <Border Width="2" Height="17" Margin="0,4,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                Background="{DynamicResource ContentForegroundBrush}" />
+                        <Border Width="8" Height="8" Margin="0,2,0,0" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                Background="{DynamicResource ContentForegroundBrush}" />
+                      </Grid>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Border.trimHandle">
+      <Setter Property="Height" Value="18" />
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Cursor" Value="SizeWestEast" />
+      <Setter Property="Focusable" Value="True" />
+    </Style>
+    <Style Selector="Border.trimHandle:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource ContentForegroundBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+  </Window.Styles>
+  <Grid x:Name="WindowLayout" RowDefinitions="Auto,Auto,*,Auto">
+    <Border Grid.Row="0" Background="{DynamicResource WindowBackgroundBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="12,3,2,3"
+            chrome:WindowDecorationProperties.ElementRole="TitleBar">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+        <Image Source="/Assets/TeleMonocle.png" Width="20" Height="20" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="{Binding FileName}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" chrome:WindowDecorationProperties.ElementRole="User">
+          <StackPanel Orientation="Horizontal" IsEnabled="{Binding !IsBusy}">
+            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasFileSelection}">
+              <StackPanel.Styles>
+                <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+                  <Setter Property="Background" Value="Transparent" />
+                </Style>
+              </StackPanel.Styles>
+              <Button Classes="quiet icon" Click="PreviousClick" IsEnabled="{Binding CanGoToPreviousFile}"
+                      AutomationProperties.Name="Previous queued file" ToolTip.Tip="Previous queued file (Alt+Left)">
+                <Path Classes="icon" Data="M 5,0 L 0,5 L 5,10" />
+              </Button>
+              <TextBlock Text="{Binding FileSelectionPosition}" VerticalAlignment="Center" Classes="muted" FontSize="12" />
+              <Button Classes="quiet icon" Click="NextClick" IsEnabled="{Binding CanGoToNextFile}"
+                      AutomationProperties.Name="Next queued file" ToolTip.Tip="Next queued file (Alt+Right)">
+                <Path Classes="icon" Data="M 0,0 L 5,5 L 0,10" />
+              </Button>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" IsVisible="{Binding IsImage}">
+              <StackPanel Orientation="Horizontal" IsVisible="{Binding !HasFileSelection}">
+                <Button Classes="quiet icon" Click="PreviousClick" AutomationProperties.Name="Previous image" ToolTip.Tip="Previous image (Left)">
+                  <Path Classes="icon" Data="M 5,0 L 0,5 L 5,10" />
+                </Button>
+                <Button Classes="quiet icon" Click="NextClick" AutomationProperties.Name="Next image" ToolTip.Tip="Next image (Right)">
+                  <Path Classes="icon" Data="M 0,0 L 5,5 L 0,10" />
+                </Button>
+              </StackPanel>
+              <Border Width="1" Height="16" Margin="6,0" Background="{DynamicResource PanelBorderBrush}" />
+              <Button Classes="quiet icon" Click="ZoomOutClick" AutomationProperties.Name="Zoom out" ToolTip.Tip="Zoom out">
+                <Path Classes="icon" Data="M 0,0 H 10" />
+              </Button>
+              <Button Content="Fit" Classes="quiet icon" Click="FitClick" AutomationProperties.Name="Fit image to window" ToolTip.Tip="Fit image to window" />
+              <Button Content="1:1" Classes="quiet icon" Click="ActualSizeClick" AutomationProperties.Name="Actual size" ToolTip.Tip="Load and show original pixels" />
+              <Button Classes="quiet icon" Click="ZoomInClick" AutomationProperties.Name="Zoom in" ToolTip.Tip="Zoom in">
+                <Path Classes="icon" Data="M 0,5 H 10 M 5,0 V 10" />
+              </Button>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <Button Classes="quiet icon" AutomationProperties.Name="Queue" ToolTip.Tip="Queue">
+              <Path Classes="icon" Data="M 0,1 H 1 M 5,1 H 15 M 0,6 H 1 M 5,6 H 15 M 0,11 H 1 M 5,11 H 15" />
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="7" FlyoutPresenterClasses="viewer-menu">
+                  <StackPanel Width="310" Spacing="10" IsEnabled="{Binding !IsBusy}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                      <TextBlock Text="Queue" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <Button Grid.Column="1" Content="Add files…" Classes="primary" Click="AddFilesClick" />
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource PanelBorderBrush}" />
+                    <StackPanel Spacing="4" Margin="0,5,0,7" IsVisible="{Binding !Queue.Count}">
+                      <TextBlock Text="Queue is empty" FontWeight="SemiBold" />
+                      <TextBlock Text="Open files together or choose Add files." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ListBox x:Name="MediaQueueList" Classes="queue" ItemsSource="{Binding Queue}" MaxHeight="240"
+                             IsVisible="{Binding !!Queue.Count}" Background="Transparent" BorderThickness="0" Padding="0"
+                             AutomationProperties.Name="Queued files">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="local:MediaQueueEntry">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding !!Queue.Count}">
+                      <Button Content="Clear queue" Classes="quiet" Click="ClearQueueClick"
+                              ToolTip.Tip="Keep the current file and remove the other entries" />
+                      <Button x:Name="OpenSelectedButton" Grid.Column="1" Content="Open selected" Classes="quiet" Click="OpenSelectedClick"
+                              IsEnabled="{Binding !!#MediaQueueList.SelectedItem}" />
+                    </Grid>
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+            <Button Classes="quiet icon" Classes.selected="{Binding ShowInformation}" Click="InfoClick"
+                    AutomationProperties.Name="File information" ToolTip.Tip="File information (I)">
+              <Path Classes="icon" Data="M 7,0 A 7,7 0 1 1 7,14 A 7,7 0 1 1 7,0 Z M 7,6.5 V 10.5 M 7,3.75 V 4" />
+            </Button>
+            <Button Classes="quiet icon" Click="FullscreenClick" AutomationProperties.Name="Toggle fullscreen" ToolTip.Tip="Toggle fullscreen (F11)">
+              <Path Classes="icon" Data="M 0,4 V 0 H 4 M 10,0 H 14 V 4 M 14,10 V 14 H 10 M 4,14 H 0 V 10" />
+            </Button>
+            <Button Classes="quiet icon" AutomationProperties.Name="Settings" ToolTip.Tip="Settings">
+              <Path Classes="icon" Data="M 0,2 H 5 M 9,2 H 14 M 5,0 V 4 M 0,7 H 9 M 13,7 H 14 M 9,5 V 9 M 0,12 H 3 M 7,12 H 14 M 3,10 V 14" />
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="7" FlyoutPresenterClasses="viewer-menu">
+                  <StackPanel Width="270" Spacing="10">
+                    <TextBlock Text="Settings" FontSize="15" FontWeight="SemiBold" />
+                    <Border Height="1" Background="{DynamicResource PanelBorderBrush}" />
+                    <Grid ColumnDefinitions="*,142">
+                      <TextBlock Text="Theme" VerticalAlignment="Center" />
+                      <ComboBox Grid.Column="1" SelectedIndex="{Binding ThemeIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Theme">
+                        <ComboBoxItem Content="Dark" /><ComboBoxItem Content="Light" /><ComboBoxItem Content="System" />
+                      </ComboBox>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,94,48">
+                      <TextBlock Text="Volume" VerticalAlignment="Center" />
+                      <Slider Grid.Column="1" Value="{Binding Volume}" Minimum="0" Maximum="100" AutomationProperties.Name="Saved volume" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding Volume, StringFormat='{}{0:0}%'}" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="muted" />
+                    </Grid>
+                    <StackPanel IsVisible="{Binding HasWindowsIntegration}" Spacing="8">
+                      <Border Height="1" Background="{DynamicResource PanelBorderBrush}" />
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Text="Windows" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="Add to Open with" Classes="quiet" IsVisible="{Binding !IsRegisteredForOpenWith}" Click="RegisterOpenWithClick" />
+                        <Button Grid.Column="1" Content="Remove from Open with" Classes="quiet" IsVisible="{Binding IsRegisteredForOpenWith}" Click="UnregisterOpenWithClick" />
+                      </Grid>
+                    </StackPanel>
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+          </StackPanel>
+          <Button Content="Open…" Classes="quiet" Click="OpenClick" IsVisible="{Binding !IsEmpty}" IsEnabled="{Binding !IsBusy}"
+                  AutomationProperties.Name="Open file" ToolTip.Tip="Open file (Ctrl+O)" />
+        </StackPanel>
+        <StackPanel x:Name="WindowButtons" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" IsVisible="False"
+                    chrome:WindowDecorationProperties.ElementRole="User">
+          <Button Classes="quiet icon caption" Click="MinimizeClick" AutomationProperties.Name="Minimize" ToolTip.Tip="Minimize">
+            <Path Classes="icon" Data="M 0,0 H 10" />
+          </Button>
+          <Button x:Name="ToggleMaximizeButton" Classes="quiet icon caption" Click="MaximizeClick" AutomationProperties.Name="Maximize" ToolTip.Tip="Maximize">
+            <Grid>
+              <Path x:Name="MaximizeIcon" Classes="icon" StrokeThickness="1" Data="M 0,0 H 9 V 9 H 0 Z" />
+              <Path x:Name="RestoreIcon" Classes="icon" StrokeThickness="1" Data="M 0,3 H 7 V 10 H 0 Z M 3,3 V 0 H 10 V 7 H 7" IsVisible="False" />
+            </Grid>
+          </Button>
+          <Button Classes="quiet icon caption" Click="CloseClick" AutomationProperties.Name="Close" ToolTip.Tip="Close">
+            <Path Classes="icon" Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+            Background="{DynamicResource PanelBackgroundBrush}"
+            BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="12,3,6,3">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBlock Text="{Binding Status}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <Button Grid.Column="1" Classes="quiet icon" Click="DismissStatusClick"
+                AutomationProperties.Name="Dismiss message" ToolTip.Tip="Dismiss message">
+          <Path Classes="icon" Data="M 0,0 L 8,8 M 8,0 L 0,8" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+      <Grid Background="{DynamicResource StageBackgroundBrush}" ClipToBounds="True">
+        <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="24">
+          <Border Background="{DynamicResource BadgeBackgroundBrush}" CornerRadius="12" Width="48" Height="48" HorizontalAlignment="Center" Margin="0,0,0,4">
+            <Path Classes="icon" Stroke="{DynamicResource AccentBrush}" Data="M 0,0 H 22 V 17 H 0 Z M 0,14 L 6,8 L 11,13 L 15,9 L 22,16 M 16,4 H 17" />
+          </Border>
+          <TextBlock Text="Open a file" FontSize="24" FontWeight="SemiBold" TextAlignment="Center" />
+          <TextBlock Text="Drop a photo, video or song here." Classes="muted" FontSize="14" TextAlignment="Center" />
+          <Button Content="Browse files" Classes="primary" Click="OpenClick" HorizontalAlignment="Center" Padding="16,7" Margin="0,8,0,0"
+                  IsEnabled="{Binding !IsBusy}" ToolTip.Tip="Open file (Ctrl+O)" />
+        </StackPanel>
+        <images:ImageViewport x:Name="ImageView" IsVisible="{Binding IsImage}" />
+        <ContentControl x:Name="VideoContainer" IsVisible="{Binding IsVideo}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        <StackPanel IsVisible="{Binding IsAudio}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Margin="24">
+          <Border Background="{DynamicResource BadgeBackgroundBrush}" CornerRadius="16" Width="64" Height="64" HorizontalAlignment="Center">
+            <TextBlock Text="♫" Foreground="{DynamicResource AccentBrush}" FontSize="32" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="{Binding MusicTitle}" FontSize="25" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="600" />
+          <StackPanel Spacing="4" MaxWidth="600">
+            <TextBlock Text="{Binding MusicArtist}" Classes="muted" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding MusicAlbum}" Classes="muted" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+      <Border Grid.Column="1" IsVisible="{Binding ShowInformation}" Width="240" Background="{DynamicResource WindowBackgroundBrush}" Padding="16" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1,0,0,0">
+        <ScrollViewer>
+          <StackPanel Spacing="12">
+            <TextBlock Text="File information" FontSize="14" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Information}" Classes="muted" TextWrapping="Wrap" LineHeight="20" FontSize="13" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+
+    <Popup x:Name="VideoControlsPopup" PlacementTarget="{Binding #VideoContainer}" Placement="AnchorAndGravity"
+           PlacementAnchor="Bottom" PlacementGravity="Top" VerticalOffset="-16" ShouldUseOverlayLayer="False" />
+    <Popup x:Name="CropOutlinePopup" PlacementTarget="{Binding #WindowLayout}" Placement="AnchorAndGravity"
+           PlacementAnchor="TopLeft" PlacementGravity="BottomRight" PlacementConstraintAdjustment="None"
+           WindowManagerAddShadowHint="False" ShouldUseOverlayLayer="False">
+      <Canvas x:Name="CropCanvas" ClipToBounds="True">
+        <Border x:Name="CropOutlineBox" Background="#18000000" BorderBrush="Black" BorderThickness="1">
+          <Panel IsHitTestVisible="False">
+            <Border BorderBrush="White" BorderThickness="2" />
+            <Border Background="White" Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" />
+            <Border Background="White" Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" />
+            <Border Background="White" Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+            <Border Background="White" Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+          </Panel>
+        </Border>
+      </Canvas>
+    </Popup>
+    <Border x:Name="PlaybackDock" Grid.Row="3" IsVisible="{Binding IsMedia}" Background="{DynamicResource StageBackgroundBrush}" Padding="16,0,16,12">
+      <Border x:Name="PlaybackBar" Background="{DynamicResource PanelBackgroundBrush}" Padding="8,4"
+              BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="9" MaxWidth="850">
+        <Border.Transitions>
+          <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.18" /></Transitions>
+        </Border.Transitions>
+        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+          <Button Classes="quiet icon" Click="PlayClick" VerticalAlignment="Center"
+                  AutomationProperties.Name="{Binding PlayLabel}" ToolTip.Tip="{Binding PlayLabel}">
+            <Grid>
+              <PathIcon Width="14" Height="14" Data="M 3,1 L 14,8 L 3,15 Z" IsVisible="{Binding !IsPlaying}" />
+              <PathIcon Width="14" Height="14" Data="M 2,1 H 6 V 15 H 2 Z M 10,1 H 14 V 15 H 10 Z" IsVisible="{Binding IsPlaying}" />
+            </Grid>
+          </Button>
+          <Grid Grid.Column="1" VerticalAlignment="Center">
+            <local:PlaybackPositionSlider x:Name="PositionSlider" Classes.trim="{Binding IsEditingVideo}" Minimum="0" Maximum="1"
+                                          ValueChanged="PlaybackPositionChanged" AutomationProperties.Name="Playback position" />
+            <Canvas x:Name="TrimTimeline" IsVisible="{Binding IsEditingVideo}" IsEnabled="{Binding !IsExporting}">
+              <Border x:Name="TrimSelection" Canvas.Top="20" Height="4" Background="{DynamicResource AccentBrush}" IsHitTestVisible="False" />
+              <Border x:Name="TrimStartHandle" Classes="trimHandle" Width="14" Canvas.Top="13" AutomationProperties.Name="Trim start">
+                <Border Width="2" Height="8" CornerRadius="1" Background="{DynamicResource AccentForegroundBrush}" />
+              </Border>
+              <Border x:Name="TrimEndHandle" Classes="trimHandle" Width="14" Canvas.Top="13" AutomationProperties.Name="Trim end">
+                <Border Width="2" Height="8" CornerRadius="1" Background="{DynamicResource AccentForegroundBrush}" />
+              </Border>
+            </Canvas>
+          </Grid>
+          <TextBlock Grid.Column="2" Text="{Binding PositionText}" FontFamily="Consolas, Menlo, DejaVu Sans Mono, monospace"
+                     FontSize="12" VerticalAlignment="Center" Classes="muted" />
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+            <ComboBox x:Name="AudioTrackBox" IsVisible="False" IsEnabled="{Binding !IsExporting}" SelectionChanged="AudioTrackChanged"
+                      Width="132" VerticalAlignment="Center" AutomationProperties.Name="Audio track" ToolTip.Tip="Choose the audio track to play" />
+            <ComboBox x:Name="SpeedBox" SelectedIndex="2" SelectionChanged="SpeedChanged" Width="72" VerticalAlignment="Center" AutomationProperties.Name="Playback speed">
+              <ComboBoxItem Content="0.5×" /><ComboBoxItem Content="0.75×" /><ComboBoxItem Content="1×" /><ComboBoxItem Content="1.5×" /><ComboBoxItem Content="2×" />
+            </ComboBox>
+            <Path Classes="icon" Data="M 0,5 H 3 L 7,1 V 13 L 3,9 H 0 Z M 10,4 Q 13,7 10,10 M 12,2 Q 17,7 12,12" />
+            <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="{Binding Volume}" Width="70" ValueChanged="VolumeChanged" AutomationProperties.Name="Volume" VerticalAlignment="Center" />
+            <ToggleButton Content="Edit" IsChecked="{Binding ShowTrimTools, Mode=TwoWay}" IsVisible="{Binding IsVideo}" IsEnabled="{Binding !IsExporting}" VerticalAlignment="Center" ToolTip.Tip="Show or hide trim and crop controls" />
+          </StackPanel>
+          <Border Grid.Row="1" Grid.ColumnSpan="4" IsVisible="{Binding IsEditingVideo}" Margin="0,4,0,0" Padding="0,5,0,1"
+                  BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,1,0,0">
+            <Grid>
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding !IsExporting}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                  <CheckBox x:Name="CropCheckBox" Content="Crop video" IsChecked="{Binding CropEnabled, Mode=TwoWay}" IsCheckedChanged="CropEnabledChanged" />
+                  <TextBlock Grid.Column="1" x:Name="CropHint" IsVisible="{Binding CropEnabled}" Classes="muted" VerticalAlignment="Center"
+                             FontSize="12" TextTrimming="CharacterEllipsis" />
+                </Grid>
+                <ComboBox Grid.Column="1" x:Name="TrimModeBox" SelectedIndex="0" SelectionChanged="TrimModeChanged"
+                          IsEnabled="{Binding !CropEnabled}" Width="140" VerticalAlignment="Center"
+                          AutomationProperties.Name="Export mode" AutomationProperties.HelpText="{Binding TrimNote}" ToolTip.Tip="{Binding TrimNote}">
+                  <ComboBoxItem Content="Fast copy" /><ComboBoxItem Content="Accurate export" />
+                </ComboBox>
+                <Button Grid.Column="2" Content="Save copy" Classes="primary" Click="ExportClick" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsExporting}">
+                <ProgressBar Value="{Binding ExportProgress}" Minimum="0" Maximum="100" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Cancel export" Click="CancelExportClick" />
+              </Grid>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

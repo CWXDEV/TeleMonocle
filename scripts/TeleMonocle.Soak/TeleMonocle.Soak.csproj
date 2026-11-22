@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ApplicationManifest>../../src/TeleMonocle.Desktop/app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/TeleMonocle.Desktop/TeleMonocle.Desktop.csproj" /></ItemGroup>
+</Project>

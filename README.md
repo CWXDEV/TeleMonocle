@@ -1,0 +1,63 @@
+<p align="center">
+  <img src="src/TeleMonocle.Desktop/Assets/TeleMonocle.png" width="112" height="112" alt="TeleMonocle logo">
+</p>
+<h1 align="center">TeleMonocle</h1>
+<p align="center">Open local photos, videos, and music in one queue. Trim and crop videos on your desktop.</p>
+
+## What it does
+
+- View JPEG, PNG, BMP, WebP, and the first frame of GIFs. Zoom, pan, fit to the window, or view at original size.
+- Play videos and music with a smooth seek bar, playback speed, volume, audio-track selection, and song metadata.
+- Open photos, videos, and songs together in one **Queue**. Jump to a file with **Open selected** or use **Add files…** to append to the list.
+- Trim a video or crop it with a draggable, resizable box.
+- Use dark, light, or system appearance. The viewer remembers its window placement and playback volume.
+
+TeleMonocle uses .NET, Avalonia, and LibVLC. It works on local files.
+
+## Platforms
+
+| Platform | Status |
+| --- | --- |
+| Windows 11 x64 | Primary target and tested on the development machine. Portable development builds are unsigned. |
+| Linux | Source configuration included. Real-device testing is next, starting with X11. [Linux test guide](docs/LINUX-TESTING.md) |
+| macOS | Source and CI configuration are included. Desktop playback is untested. |
+
+## Run from source
+
+Install the .NET SDK selected by [global.json](global.json). On Linux, install LibVLC and its native dependencies first. [Linux setup](docs/LINUX-TESTING.md)
+
+```sh
+dotnet restore TeleMonocle.slnx --locked-mode
+dotnet run --project src/TeleMonocle.Desktop -c Release --no-restore
+```
+
+Choose **Open…** or drag files onto the window. The picker accepts multiple files. You can also pass a file path after `--` when running from the command line.
+
+On Windows, extract the whole portable ZIP before running `TeleMonocle.Desktop.exe`. Build an unsigned development ZIP from source with the portable packaging script. [Windows build instructions](docs/DEVELOPMENT.md#build-for-windows)
+
+### Open with on Windows
+
+In **Settings**, choose **Add to Open with** for your Windows account. Select the media in Explorer, then choose **Open with → TeleMonocle** when Windows offers the command. Files delivered together appear in one queue. Separate Explorer invocations open separate windows.
+
+The arrows beside the file count and **Alt+Left** or **Alt+Right** move through the queue. Explorer's plain **Open** follows the Windows default for the file type. Register again if you move the executable or upgrade from a Media Viewer development build.
+
+### Trim or crop a video
+
+Install FFmpeg and ffprobe, then choose **Edit** in the playback controls. Drag the start and end handles on the timeline to select the part to keep. Choose **Save copy** to export the highlighted range.
+
+Enable **Crop video** and drag inside the box to move it. Drag an edge or corner to resize it. **Save copy** keeps the area inside the box using **Accurate export**.
+
+- **Fast copy** retains the streams and may cut at nearby keyframes.
+- **Accurate export** re-encodes to MP4 or WebM with one audio track. It omits extra tracks, subtitles, and metadata and rejects detected HDR.
+
+The Windows tools script installs a verified FFmpeg build for local use. On Linux or macOS, use your package manager. [Tool setup](docs/DEVELOPMENT.md#ffmpeg-for-trimming)
+
+## Development
+
+- [Build, test, and package](docs/DEVELOPMENT.md)
+- [Project roadmap](PLAN.md)
+- [Development measurements and release checks](docs/PROGRESS.md)
+
+## License and credits
+
+TeleMonocle's own code and artwork are licensed under MIT, copyright 2026 CWXDEV. The dependencies have their own terms. [MIT license](LICENSE) · [Credits](CREDITS.md) · [Third-party notices](THIRD-PARTY-NOTICES.md)

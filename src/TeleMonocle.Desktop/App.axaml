@@ -1,0 +1,103 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="TeleMonocle.Desktop.App" RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
+      <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <Color x:Key="PanelBackgroundColor">#202429</Color>
+          <Color x:Key="PanelBorderColor">#30363D</Color>
+          <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#191C20" />
+          <SolidColorBrush x:Key="ContentForegroundBrush" Color="#EDF1F4" />
+          <SolidColorBrush x:Key="PanelBackgroundBrush" Color="{StaticResource PanelBackgroundColor}" />
+          <SolidColorBrush x:Key="StageBackgroundBrush" Color="#111316" />
+          <SolidColorBrush x:Key="PanelBorderBrush" Color="{StaticResource PanelBorderColor}" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource PanelBackgroundColor}" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource PanelBorderColor}" />
+          <SolidColorBrush x:Key="MutedForegroundBrush" Color="#A5AFBA" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#9FDCCA" />
+          <SolidColorBrush x:Key="AccentForegroundBrush" Color="#112B24" />
+          <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#253B36" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <Color x:Key="PanelBackgroundColor">#FFFFFF</Color>
+          <Color x:Key="PanelBorderColor">#D9DFE4</Color>
+          <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#F7F8F9" />
+          <SolidColorBrush x:Key="ContentForegroundBrush" Color="#1C242D" />
+          <SolidColorBrush x:Key="PanelBackgroundBrush" Color="{StaticResource PanelBackgroundColor}" />
+          <SolidColorBrush x:Key="StageBackgroundBrush" Color="#ECF0F2" />
+          <SolidColorBrush x:Key="PanelBorderBrush" Color="{StaticResource PanelBorderColor}" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource PanelBackgroundColor}" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource PanelBorderColor}" />
+          <SolidColorBrush x:Key="MutedForegroundBrush" Color="#525E6C" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#1D6B58" />
+          <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#DAEFE8" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="#9FDCCA" />
+        <ColorPaletteResources x:Key="Light" Accent="#1D6B58" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <Style Selector=":is(Button)">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,5" />
+    </Style>
+    <Style Selector="Button.quiet">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.quiet.selected">
+      <Setter Property="Background" Value="{DynamicResource BadgeBackgroundBrush}" />
+    </Style>
+    <Style Selector="Button.quiet:disabled">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Button.icon">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource ContentForegroundBrush}" />
+      <Setter Property="StrokeThickness" Value="1.5" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="FlyoutPresenter.viewer-menu">
+      <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource ContentForegroundBrush}" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="14,12" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="ComboBoxItem, ListBox.queue ListBoxItem">
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="9,6" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter, ListBox.queue ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BadgeBackgroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}" /></Style>
+  </Application.Styles>
+</Application>

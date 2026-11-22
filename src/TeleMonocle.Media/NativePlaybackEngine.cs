@@ -1,0 +1,44 @@
+using LibVLCSharp.Shared;
+using TeleMonocle.Core;
+
+namespace TeleMonocle.Media;
+
+public sealed class NativePlaybackEngine : IAsyncDisposable
+{
+    private readonly LibVLC _engine;
+    private bool _disposed;
+
+    public NativePlaybackEngine()
+    {
+        StartupDiagnostics.Write("Native engine initialization started");
+        LibVLCSharp.Shared.Core.Initialize();
+        StartupDiagnostics.Write("Native libraries loaded");
+        var options = new List<string> { "--no-video-title-show", "--no-osd", "--file-caching=300" };
+        // LibVLC 3.0.24 MMDevice leaks its init semaphore on each audio-output close.
+        if (OperatingSystem.IsWindows()) options.Add("--aout=directsound");
+        _engine = new LibVLC(StartupDiagnostics.Enabled, options.ToArray());
+        if (StartupDiagnostics.Enabled)
+            _engine.Log += (_, e) => StartupDiagnostics.Write($"VLC {e.Level} {e.Module}: {e.Message}");
+        StartupDiagnostics.Write("Native engine initialization completed");
+    }
+
+    public static void GeneratePluginCache()
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Plugin cache generation currently supports Windows.");
+        LibVLCSharp.Shared.Core.Initialize();
+        using var engine = new LibVLC("--reset-plugins-cache");
+    }
+
+    public NativePlayback CreateSession()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return new NativePlayback(_engine);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        await Task.Run(_engine.Dispose);
+    }
+}

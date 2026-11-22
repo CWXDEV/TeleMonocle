@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/TeleMonocle.Media/TeleMonocle.Media.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Condition="'$(TeleMonoclePlatform)' == 'windows'" />
+    <PackageReference Include="VideoLAN.LibVLC.Mac" Condition="'$(TeleMonoclePlatform)' == 'macos'" />
+  </ItemGroup>
+</Project>

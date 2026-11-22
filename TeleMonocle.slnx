@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TeleMonocle.Core/TeleMonocle.Core.csproj" />
+    <Project Path="src/TeleMonocle.Media/TeleMonocle.Media.csproj" />
+    <Project Path="src/TeleMonocle.Desktop/TeleMonocle.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TeleMonocle.Core.Tests/TeleMonocle.Core.Tests.csproj" />
+    <Project Path="tests/TeleMonocle.IntegrationTests/TeleMonocle.IntegrationTests.csproj" />
+    <Project Path="tests/TeleMonocle.Desktop.Tests/TeleMonocle.Desktop.Tests.csproj" />
+  </Folder>
+</Solution>

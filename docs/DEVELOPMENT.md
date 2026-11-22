@@ -1,0 +1,70 @@
+# Building and testing TeleMonocle
+
+Install the .NET SDK specified in [global.json](../global.json). Windows restores LibVLC from NuGet. Linux uses the system LibVLC and its plugins. The macOS project restores the VideoLAN native package, with desktop playback still untested. [Linux setup and smoke test](LINUX-TESTING.md)
+
+```sh
+dotnet restore TeleMonocle.slnx --locked-mode
+dotnet build TeleMonocle.slnx -c Release --no-restore
+dotnet test TeleMonocle.slnx -c Release --no-build
+```
+
+The export integration tests require FFmpeg and ffprobe with libx264, AAC, VP9, and Opus encoding. Windows file-association tests use temporary registry keys. The CI workflow runs builds and tests for Windows, Linux, and macOS when the repository is pushed to GitHub. [CI workflow](../.github/workflows/build.yml)
+
+## Build for Windows
+
+Run these commands from the repository root in x64 PowerShell 7. Native AOT requires Visual Studio Build Tools with the **Desktop development with C++** workload and a Windows SDK.
+
+```powershell
+./scripts/Publish-WindowsPortable.ps1 -ArchiveName TeleMonocle-win-x64-local.zip
+```
+
+The script creates an unsigned local-evaluation ZIP under `artifacts/portable`. Extract the entire ZIP and launch `TeleMonocle.Desktop.exe`. The ZIP contains the x64 LibVLC runtime and the project's notices. FFmpeg and ffprobe are supplied separately. Review the exact runtime payload before publishing a GitHub release binary. [Redistribution checklist](../THIRD-PARTY-NOTICES.md#before-publishing-binaries)
+
+To publish to a folder for local testing:
+
+```powershell
+dotnet publish src/TeleMonocle.Desktop -c Release -r win-x64 --self-contained -o artifacts/publish/win-x64
+dotnet publish src/TeleMonocle.Desktop -c Release -r win-x64 -p:PublishAot=true '-p:NuGetLockFilePath=obj/packages.windows.aot.lock.json' -o artifacts/publish/win-x64-aot
+```
+
+On Windows, the build generates LibVLC's plugin cache. Keep `plugins.dat` beside the matching plugins. If the build was cross-published, run `TeleMonocle.Desktop.exe --generate-plugin-cache` on Windows of the matching architecture.
+
+The Windows executable supports `--register-open-with` and `--unregister-open-with` for the current user. An exit code of 0 means success. Code 1 indicates a failed or unsupported operation. Code 2 means another build owns the registration.
+
+To install the optional music shortcut for Explorer's **Send to** menu:
+
+```powershell
+./scripts/Set-ExplorerMusicQueue.ps1 -Executable 'path/to/TeleMonocle.Desktop.exe'
+```
+
+Use the same script with `-Remove` to remove the shortcut.
+
+## FFmpeg for trimming
+
+On Windows, install FFmpeg and ffprobe for local development:
+
+```powershell
+./scripts/Install-MediaTools.ps1
+```
+
+The script verifies the provider's SHA-256 and retains its licence and provenance under `.tools/ffmpeg`. On Linux or macOS, use the system package manager. The app checks `TELEMONOCLE_FFMPEG_DIR`, its own `tools` directory, and PATH for both programs.
+
+## Performance checks
+
+Use `--low-memory` on Windows to select software rendering for the viewer UI. LibVLC still renders video separately. Fullscreen image zoom can be slower in this mode.
+
+```powershell
+./scripts/Measure-Memory.ps1
+./scripts/Measure-Memory.ps1 -MediaPath 'C:/path/to/image.jpg'
+./scripts/Measure-MediaSoak.ps1
+```
+
+Both scripts accept `-LowMemory`. The soak harness uses a Release JIT build with synthetic fixtures to check repeated opens, file unlocks, resource counts, and idle CPU. Set `TELEMONOCLE_STARTUP_LOG` to an absolute writable path to record startup and first-frame timings. The log can include file paths. [Measurements and release checks](PROGRESS.md)
+
+## Project layout
+
+| Project | Responsibility |
+| --- | --- |
+| `TeleMonocle.Core` | Media types, playback timing, validation, and settings contracts |
+| `TeleMonocle.Media` | LibVLC sessions and FFmpeg exports |
+| `TeleMonocle.Desktop` | Avalonia UI, image decoding, queues, and Windows Explorer integration |
