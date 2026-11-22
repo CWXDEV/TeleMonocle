@@ -18,7 +18,7 @@ Run these commands from the repository root in x64 PowerShell 7. Native AOT requ
 ./scripts/Publish-WindowsPortable.ps1 -ArchiveName TeleMonocle-win-x64-local.zip
 ```
 
-The script creates an unsigned local-evaluation ZIP under `artifacts/portable`. Extract the entire ZIP and launch `TeleMonocle.Desktop.exe`. The ZIP contains the x64 LibVLC runtime and the project's notices. FFmpeg and ffprobe are supplied separately. Review the exact runtime payload before publishing a GitHub release binary. [Redistribution checklist](../THIRD-PARTY-NOTICES.md#before-publishing-binaries)
+The script creates an unsigned local-evaluation ZIP under `artifacts/portable`. Extract the entire ZIP and launch `TeleMonocle.exe`. The ZIP contains the x64 LibVLC runtime and the project's notices. FFmpeg and ffprobe are supplied separately. Review the exact runtime payload before publishing a GitHub release binary. [Redistribution checklist](../THIRD-PARTY-NOTICES.md#before-publishing-binaries)
 
 To publish to a folder for local testing:
 
@@ -27,14 +27,14 @@ dotnet publish src/TeleMonocle.Desktop -c Release -r win-x64 --self-contained -o
 dotnet publish src/TeleMonocle.Desktop -c Release -r win-x64 -p:PublishAot=true '-p:NuGetLockFilePath=obj/packages.windows.aot.lock.json' -o artifacts/publish/win-x64-aot
 ```
 
-On Windows, the build generates LibVLC's plugin cache. Keep `plugins.dat` beside the matching plugins. If the build was cross-published, run `TeleMonocle.Desktop.exe --generate-plugin-cache` on Windows of the matching architecture.
+On Windows, the build generates LibVLC's plugin cache. Keep `plugins.dat` beside the matching plugins. If the build was cross-published, run `TeleMonocle.exe --generate-plugin-cache` on Windows of the matching architecture.
 
 The Windows executable supports `--register-open-with` and `--unregister-open-with` for the current user. An exit code of 0 means success. Code 1 indicates a failed or unsupported operation. Code 2 means another build owns the registration.
 
 To install the optional music shortcut for Explorer's **Send to** menu:
 
 ```powershell
-./scripts/Set-ExplorerMusicQueue.ps1 -Executable 'path/to/TeleMonocle.Desktop.exe'
+./scripts/Set-ExplorerMusicQueue.ps1 -Executable 'path/to/TeleMonocle.exe'
 ```
 
 Use the same script with `-Remove` to remove the shortcut.

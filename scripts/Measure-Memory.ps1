@@ -1,5 +1,5 @@
 param(
-    [string]$Executable = (Join-Path $PSScriptRoot '../src/TeleMonocle.Desktop/bin/Release/net11.0/TeleMonocle.Desktop.exe'),
+    [string]$Executable = (Join-Path $PSScriptRoot '../src/TeleMonocle.Desktop/bin/Release/net11.0/TeleMonocle.exe'),
     [string]$MediaPath,
     [switch]$LowMemory,
     [ValidateRange(5, 60)][int]$Seconds = 15

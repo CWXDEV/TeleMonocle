@@ -332,7 +332,7 @@
       "telemonocle.core": {
         "type": "Project"
       },
-      "telemonocle.desktop": {
+      "telemonocle": {
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.1.6, )",

@@ -31,7 +31,7 @@ foreach ($fixture in @(@($image, 'testsrc2=size=4000x3000'), @($secondImage, 'sm
 $project = Join-Path $PSScriptRoot 'TeleMonocle.Soak/TeleMonocle.Soak.csproj'
 dotnet build $project -c Release --nologo
 if ($LASTEXITCODE) { throw 'Soak build failed.' }
-$desktop = Join-Path $PSScriptRoot '../src/TeleMonocle.Desktop/bin/Release/net11.0/TeleMonocle.Desktop.exe'
+$desktop = Join-Path $PSScriptRoot '../src/TeleMonocle.Desktop/bin/Release/net11.0/TeleMonocle.exe'
 & $desktop --generate-plugin-cache
 if ($LASTEXITCODE) { throw 'Plugin cache generation failed.' }
 $cache = Join-Path $PSScriptRoot '../src/TeleMonocle.Desktop/bin/Release/net11.0/libvlc/win-x64/plugins/plugins.dat'

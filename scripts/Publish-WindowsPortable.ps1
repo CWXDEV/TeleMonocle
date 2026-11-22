@@ -24,7 +24,7 @@ try {
     if ($LASTEXITCODE) { throw 'Native AOT publish failed.' }
 
     $vlc = Join-Path $publish 'libvlc/win-x64'
-    $exe = Join-Path $publish 'TeleMonocle.Desktop.exe'
+    $exe = Join-Path $publish 'TeleMonocle.exe'
     foreach ($required in $exe, (Join-Path $vlc 'libvlc.dll'), (Join-Path $vlc 'plugins/plugins.dat')) {
         if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Missing runtime file: $required" }
     }
@@ -42,7 +42,7 @@ try {
     @'
 TeleMonocle for Windows x64 (development build)
 
-Extract the entire ZIP and open TeleMonocle.Desktop.exe. Keep the DLLs and
+Extract the entire ZIP and open TeleMonocle.exe. Keep the DLLs and
 libvlc folder beside the executable. No .NET SDK or runtime install is needed.
 Use Ctrl+O to open a file. For a smaller memory footprint, run the executable
 with --low-memory. The default uses GPU rendering for the UI.

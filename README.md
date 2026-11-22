@@ -33,7 +33,7 @@ dotnet run --project src/TeleMonocle.Desktop -c Release --no-restore
 
 Choose **Open…** or drag files onto the window. The picker accepts multiple files. You can also pass a file path after `--` when running from the command line.
 
-On Windows, extract the whole portable ZIP before running `TeleMonocle.Desktop.exe`. Build an unsigned development ZIP from source with the portable packaging script. [Windows build instructions](docs/DEVELOPMENT.md#build-for-windows)
+On Windows, extract the whole portable ZIP before running `TeleMonocle.exe`. Build an unsigned development ZIP from source with the portable packaging script. [Windows build instructions](docs/DEVELOPMENT.md#build-for-windows)
 
 ### Open with on Windows
 
