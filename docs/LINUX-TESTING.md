@@ -1,5 +1,7 @@
 # Linux smoke test
 
+The Linux x64 release archive is built on Ubuntu 24.04. Install the native dependencies below, extract the archive, and run `./TeleMonocle` from the extracted directory. The archive includes .NET and uses the system LibVLC.
+
 Run these checks in a native Linux desktop session with the .NET SDK selected by [global.json](../global.json). The video surface uses LibVLC's X11 integration. Start with X11, then repeat the video checks under Wayland with XWayland if available. Record each session separately.
 
 On Ubuntu 24.04, install the native dependencies:

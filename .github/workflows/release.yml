@@ -1,4 +1,4 @@
-name: Windows Native AOT release
+name: Native AOT release
 
 on:
   push:
@@ -43,3 +43,11 @@ jobs:
             gh release upload $tag $archive.FullName
           }
           if ($LASTEXITCODE -ne 0) { throw "Could not attach $($archive.Name) to release $tag." }
+
+  linux:
+    needs: release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-linux.yml
+    with:
+      tag: ${{ github.ref_name }}

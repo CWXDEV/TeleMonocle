@@ -1,0 +1,71 @@
+name: Linux Native AOT release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      ARCHIVE: TeleMonocle-linux-x64-aot.tar.gz
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Install build and smoke test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev libvlc-dev libvlc5 vlc-plugin-base vlc-plugin-video-output libfontconfig1 ffmpeg xvfb xauth
+      - name: Build and archive Linux x64
+        run: |
+          publish="$RUNNER_TEMP/TeleMonocle"
+          dotnet publish src/TeleMonocle.Desktop -c Release -r linux-x64 -p:PublishAot=true \
+            -p:NuGetLockFilePath=obj/packages.linux.aot.lock.json -o "$publish"
+          cp -r LICENSE CREDITS.md THIRD-PARTY-NOTICES.md LICENSES "$publish/"
+          cat > "$publish/README.txt" <<'EOF'
+          TeleMonocle for Linux x64
+
+          Built on Ubuntu 24.04. On Ubuntu 24.04 Desktop, install:
+          sudo apt install libvlc-dev libvlc5 vlc-plugin-base vlc-plugin-video-output libfontconfig1
+
+          Extract the archive and run ./TeleMonocle from the extracted directory.
+          Use an X11 session, or XWayland on Wayland. The build includes the .NET
+          runtime. Install FFmpeg and ffprobe separately to trim or crop videos.
+          EOF
+          tar --exclude='*.dbg' --exclude='*.pdb' -czf "$RUNNER_TEMP/$ARCHIVE" -C "$RUNNER_TEMP" TeleMonocle
+      - name: Smoke test the archive with X11 video playback
+        run: |
+          smoke="$RUNNER_TEMP/smoke"
+          mkdir "$smoke"
+          tar -xzf "$RUNNER_TEMP/$ARCHIVE" -C "$smoke"
+          test -x "$smoke/TeleMonocle/TeleMonocle"
+          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=320x240:rate=25 \
+            -t 6 -c:v libx264 -pix_fmt yuv420p "$smoke/test.mp4"
+          export TELEMONOCLE_STARTUP_LOG="$smoke/startup.log"
+          status=0
+          xvfb-run -a timeout 15s "$smoke/TeleMonocle/TeleMonocle" "$smoke/test.mp4" >"$smoke/console.log" 2>&1 || status=$?
+          if [[ "$status" != 124 ]] || ! grep -F 'First displayed video frame observed' "$TELEMONOCLE_STARTUP_LOG"; then
+            cat "$smoke/console.log"
+            if [[ -f "$TELEMONOCLE_STARTUP_LOG" ]]; then cat "$TELEMONOCLE_STARTUP_LOG"; fi
+            exit 1
+          fi
+      - name: Attach Linux archive to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded") | .name')
+          if ! grep -Fxq -- "$ARCHIVE" <<< "$assets"; then
+            gh release upload "$TAG" "$RUNNER_TEMP/$ARCHIVE"
+          fi

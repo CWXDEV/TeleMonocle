@@ -38,7 +38,7 @@ git tag -a v0.2.0 -F path/to/release-notes.md
 git push origin v0.2.0
 ```
 
-GitHub Actions builds the Windows x64 Native AOT ZIP and attaches it to a draft prerelease with the tag message as its release notes. Review the exact runtime payload before publishing the draft. [Release workflow](../.github/workflows/release.yml) · [Redistribution checklist](../THIRD-PARTY-NOTICES.md#before-publishing-binaries)
+GitHub Actions builds Windows and Linux x64 Native AOT archives and attaches both to a draft prerelease with the tag message as its release notes. Review the exact runtime payload before publishing the draft. [Release workflow](../.github/workflows/release.yml) · [Linux setup](LINUX-TESTING.md) · [Redistribution checklist](../THIRD-PARTY-NOTICES.md#before-publishing-binaries)
 
 The Windows executable supports `--register-open-with` and `--unregister-open-with` for the current user. An exit code of 0 means success. Code 1 indicates a failed or unsupported operation. Code 2 means another build owns the registration.
 
