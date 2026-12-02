@@ -22,15 +22,17 @@ public sealed class NativePlayback : IAsyncDisposable
     {
         _firstFrameLogged = false;
         _media = new LibVLCSharp.Shared.Media(_engine, Path.GetFullPath(path), FromType.FromPath);
-        if (audioOnly)
-        {
-            _media.AddOption(":no-video");
-            _media.MetaChanged += OnMusicMetadataChanged;
-        }
+        if (audioOnly) ConfigureAudioOnly(_media);
         if (!Player.Play(_media)) throw new InvalidOperationException("The media engine could not open this file.");
     }
 
-    public async Task RestartVideoAsync(long position, bool paused, float rate, int? audioTrack)
+    public Task ResumeAsync(string path, bool audioOnly, long position, bool paused, float rate, int? audioTrack, int? subtitleTrack) =>
+        PlayFromAsync(Path.GetFullPath(path), audioOnly, position, paused, rate, audioTrack, subtitleTrack);
+
+    public Task RestartVideoAsync(long position, bool paused, float rate, int? audioTrack, int? subtitleTrack = null) =>
+        PlayFromAsync(null, false, position, paused, rate, audioTrack, subtitleTrack);
+
+    private async Task PlayFromAsync(string? path, bool audioOnly, long position, bool paused, float rate, int? audioTrack, int? subtitleTrack)
     {
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var pauseReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -47,24 +49,28 @@ public sealed class NativePlayback : IAsyncDisposable
         {
             await Task.Run(() =>
             {
-                var previous = _media ?? throw new InvalidOperationException("No video is open.");
+                var previous = _media;
+                var source = path ?? previous?.Mrl ?? throw new InvalidOperationException("No video is open.");
                 // At EOF the old input can remain attached even though it no longer decodes frames.
-                Player.Stop();
-                _media = new LibVLCSharp.Shared.Media(_engine, previous.Mrl, FromType.FromLocation);
+                if (previous is not null) Player.Stop();
+                _media = new LibVLCSharp.Shared.Media(_engine, source, path is null ? FromType.FromLocation : FromType.FromPath);
                 using var replaced = previous;
+                if (audioOnly) ConfigureAudioOnly(_media);
                 _media.AddOption(FormattableString.Invariant($":start-time={position / 1000d}"));
                 if (audioTrack is { } track) _media.AddOption(FormattableString.Invariant($":audio-track-id={track}"));
+                if (subtitleTrack is >= 0) _media.AddOption(FormattableString.Invariant($":sub-track-id={subtitleTrack}"));
                 if (paused) Player.Mute = true;
                 if (!Player.Play(_media))
                     throw new InvalidOperationException("The media engine could not restart this video.");
                 Player.SetRate(rate);
             }).ConfigureAwait(false);
             await ready.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+            if (subtitleTrack is { } subtitle && Player.Spu != subtitle) Player.SetSpu(subtitle);
             if (paused)
             {
                 var timer = Stopwatch.StartNew();
                 // Pause after the new input has painted a frame so seeking at EOF doesn't leave a black surface.
-                while (_media?.Statistics is not { DisplayedPictures: > 0 } && Player.State != VLCState.Ended &&
+                while (!audioOnly && _media?.Statistics is not { DisplayedPictures: > 0 } && Player.State != VLCState.Ended &&
                        timer.Elapsed < TimeSpan.FromSeconds(5))
                     await Task.Delay(15).ConfigureAwait(false);
                 if (Player.State == VLCState.Ended) return;
@@ -83,6 +89,12 @@ public sealed class NativePlayback : IAsyncDisposable
             }
             Player.EncounteredError -= OnError;
         }
+    }
+
+    private void ConfigureAudioOnly(LibVLCSharp.Shared.Media media)
+    {
+        media.AddOption(":no-video");
+        media.MetaChanged += OnMusicMetadataChanged;
     }
 
     public string? ReadMetadata(MetadataType type) => _media?.Meta(type);

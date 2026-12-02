@@ -198,6 +198,50 @@ public sealed class ExporterTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SubtitleTrackCanBeSwitchedAndDisabledAcrossRestarts()
+    {
+        var subtitles = Path.Combine(_directory, "captions.srt");
+        await File.WriteAllTextAsync(subtitles, "1\n00:00:00,000 --> 00:00:05,000\nSample caption\n");
+        var source = Path.Combine(_directory, "subtitle-tracks.mkv");
+        await RunAsync(_tools.FFmpeg, ["-v", "error", "-i", Source, "-i", subtitles, "-map", "0:v", "-map", "1:s", "-map", "1:s",
+            "-c", "copy", "-disposition:s:0", "default", "-disposition:s:1", "0", source]);
+
+        await using var engine = new NativePlaybackEngine("Arial", SubtitleSize.Large, boldSubtitles: true);
+        await using var playback = engine.CreateSession();
+        var player = playback.Player;
+        player.Volume = 0;
+        playback.Open(source, audioOnly: false);
+        await WaitForAsync(() => player.SpuCount == 3 && player.Spu >= 0);
+        var tracks = player.SpuDescription.Where(track => track.Id >= 0).ToArray();
+        Assert.Equal(2, tracks.Length);
+        Assert.Equal(tracks[0].Id, player.Spu);
+        var alternate = tracks[1].Id;
+        Assert.True(player.SetSpu(alternate));
+        await WaitForAsync(() => player.Spu == alternate);
+        Assert.True(player.SetSpu(-1));
+        await WaitForAsync(() => player.Spu == -1);
+
+        await playback.RestartVideoAsync(500, paused: false, rate: 1, audioTrack: null, subtitleTrack: alternate);
+        await WaitForAsync(() => player.Spu == alternate);
+        await playback.RestartVideoAsync(500, paused: false, rate: 1, audioTrack: null, subtitleTrack: -1);
+        await WaitForAsync(() => player.IsPlaying && player.SpuCount == 3 && player.Spu == -1);
+
+        player.Stop();
+        await using var reopened = engine.CreateSession();
+        await reopened.ResumeAsync(source, audioOnly: false, 2500, paused: true, rate: 1.5f, audioTrack: null, subtitleTrack: alternate);
+        Assert.Equal(LibVLCSharp.Shared.VLCState.Paused, reopened.Player.State);
+        Assert.Equal(1.5f, reopened.Player.Rate);
+        await WaitForAsync(() => reopened.Player.Spu == alternate && reopened.Player.Time is >= 2400 and <= 2700);
+
+        static async Task WaitForAsync(Func<bool> condition)
+        {
+            var timer = Stopwatch.StartNew();
+            while (!condition() && timer.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(25);
+            Assert.True(condition());
+        }
+    }
+
+    [Fact]
     public async Task MusicPlaybackReportsLocalTagsAndNaturalEnd()
     {
         var source = Path.Combine(_directory, "tagged.flac");

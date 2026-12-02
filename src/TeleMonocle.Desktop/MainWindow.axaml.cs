@@ -20,6 +20,7 @@ namespace TeleMonocle.Desktop;
 public sealed partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel = new();
+    private readonly PlayerPreferencesPersistence _preferences;
     private readonly SemaphoreSlim _openGate = new(1, 1);
     private readonly DispatcherTimer _playbackTimer = new() { Interval = PlaybackRefreshInterval };
     private readonly DispatcherTimer _seekTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
@@ -44,7 +45,12 @@ public sealed partial class MainWindow : Window
     private bool _allowClose;
     private WindowState _previousWindowState;
 
-    public MainWindow() : this(null) { }
+    public MainWindow() : this(initialPath: null) { }
+
+    internal MainWindow(PlaybackRestartState restart) : this(initialPath: null)
+    {
+        Opened += async (_, _) => await RestoreAfterRestartAsync(restart);
+    }
 
     public MainWindow(string? initialPath, IReadOnlyList<string>? initialMusic = null, string[]? initialSelection = null)
     {
@@ -56,7 +62,7 @@ public sealed partial class MainWindow : Window
             WindowButtons.IsVisible = true;
         }
         var preferencesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MediaViewer", "preferences.json");
-        PlayerPreferencesPersistence.Attach(this, _viewModel, new PlayerPreferencesStore(preferencesPath));
+        _preferences = PlayerPreferencesPersistence.Attach(this, _viewModel, new PlayerPreferencesStore(preferencesPath));
         if (OperatingSystem.IsWindows() && Environment.ProcessPath is { } executable)
             _viewModel.IsRegisteredForOpenWith = new WindowsFileAssociations(Registry.CurrentUser).IsRegistered(executable);
         DataContext = _viewModel;
@@ -132,7 +138,8 @@ public sealed partial class MainWindow : Window
         catch (Exception exception) { _viewModel.Status = UserMessage(exception); }
     }
 
-    private Task RequestOpenAsync(string path, int? queueIndex = null, IReadOnlyList<MediaQueueEntry>? replacementQueue = null)
+    private Task RequestOpenAsync(string path, int? queueIndex = null, IReadOnlyList<MediaQueueEntry>? replacementQueue = null,
+        PlaybackRestartState? resume = null)
     {
         StartupDiagnostics.Write("Open requested: " + path);
         if (_closing) return Task.CompletedTask;
@@ -140,11 +147,12 @@ public sealed partial class MainWindow : Window
         _openCancellation?.Cancel();
         var cancellation = new CancellationTokenSource();
         _openCancellation = cancellation;
-        _openTask = OpenPathAsync(path, queueIndex, replacementQueue, cancellation);
+        _openTask = OpenPathAsync(path, queueIndex, replacementQueue, cancellation, resume);
         return _openTask;
     }
 
-    private async Task OpenPathAsync(string path, int? queueIndex, IReadOnlyList<MediaQueueEntry>? replacementQueue, CancellationTokenSource cancellation)
+    private async Task OpenPathAsync(string path, int? queueIndex, IReadOnlyList<MediaQueueEntry>? replacementQueue,
+        CancellationTokenSource cancellation, PlaybackRestartState? resume)
     {
         var entered = false;
         var token = cancellation.Token;
@@ -184,10 +192,13 @@ public sealed partial class MainWindow : Window
             }
             else
             {
+                var subtitleFont = _viewModel.SubtitleFont;
+                var subtitleSize = (SubtitleSize)_viewModel.SubtitleSizeIndex;
+                var boldSubtitles = _viewModel.BoldSubtitles;
                 var session = await Task.Run(() =>
                 {
                     // LibVLC engine recreation leaks Windows handles; keep it until the window closes.
-                    _playbackEngine ??= new NativePlaybackEngine();
+                    _playbackEngine ??= new NativePlaybackEngine(subtitleFont, subtitleSize, boldSubtitles);
                     return _playbackEngine.CreateSession();
                 }, token);
                 if (token.IsCancellationRequested) { await session.DisposeAsync(); token.ThrowIfCancellationRequested(); }
@@ -199,6 +210,7 @@ public sealed partial class MainWindow : Window
                 {
                     session.Player.Playing += (_, _) => PlaybackTracksChanged(session);
                     session.Player.ESAdded += (_, _) => PlaybackTracksChanged(session);
+                    session.Player.ESDeleted += (_, _) => PlaybackTracksChanged(session);
                     session.Player.ESSelected += (_, _) => PlaybackTracksChanged(session);
                 }
                 else
@@ -220,11 +232,30 @@ public sealed partial class MainWindow : Window
                 }
                 token.ThrowIfCancellationRequested();
                 session.Player.Volume = (int)Math.Round(_viewModel.Volume);
-                session.Open(path, kind == MediaKind.Audio);
+                if (resume is null)
+                {
+                    session.Open(path, kind == MediaKind.Audio);
+                    session.Player.SetRate(SelectedSpeed);
+                    _viewModel.IsPlaying = true;
+                }
+                else
+                {
+                    _subtitleTrackOverride = resume.SubtitleTrack;
+                    await session.ResumeAsync(path, kind == MediaKind.Audio, resume.Position, !resume.Playing, SelectedSpeed,
+                        resume.AudioTrack, resume.SubtitleTrack);
+                    token.ThrowIfCancellationRequested();
+                    _videoEnded = kind == MediaKind.Video && session.Player.State == VLCState.Ended;
+                    _viewModel.IsPlaying = resume.Playing && session.Player.State != VLCState.Ended;
+                    UpdatePlayback();
+                    if (!_viewModel.IsPlaying && _duration > TimeSpan.Zero)
+                    {
+                        var position = Math.Min(resume.Position, (long)_duration.TotalMilliseconds);
+                        SetPositionSlider(position);
+                        ShowPosition(position);
+                    }
+                }
                 StartupDiagnostics.Write("Playback Open returned");
-                session.Player.SetRate(SelectedSpeed);
-                _viewModel.IsPlaying = true;
-                StartPlaybackUpdates();
+                if (_viewModel.IsPlaying) StartPlaybackUpdates();
             }
             _viewModel.IsEmpty = false;
         }
@@ -268,6 +299,7 @@ public sealed partial class MainWindow : Window
         _audioTracks = [];
         AudioTrackBox.ItemsSource = null;
         AudioTrackBox.IsVisible = false;
+        ResetSubtitleTracks();
         await _cropProbeTask;
         if (session is not null) await session.DisposeAsync();
         _viewModel.IsImage = _viewModel.IsVideo = _viewModel.IsAudio = _viewModel.IsMedia = false;
@@ -384,8 +416,9 @@ public sealed partial class MainWindow : Window
 
     private void PlaybackTracksChanged(NativePlayback session) => Dispatcher.UIThread.Post(() =>
     {
-        if (ReferenceEquals(_playback, session))
-            RefreshAudioTracks(session.Player);
+        if (!ReferenceEquals(_playback, session)) return;
+        RefreshAudioTracks(session.Player);
+        RefreshSubtitleTracks(session.Player);
     });
 
     private void RefreshAudioTracks(MediaPlayer player)

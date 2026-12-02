@@ -8,7 +8,7 @@ public sealed class NativePlaybackEngine : IAsyncDisposable
     private readonly LibVLC _engine;
     private bool _disposed;
 
-    public NativePlaybackEngine()
+    public NativePlaybackEngine(string? subtitleFont = null, SubtitleSize subtitleSize = SubtitleSize.Default, bool boldSubtitles = false)
     {
         StartupDiagnostics.Write("Native engine initialization started");
         LibVLCSharp.Shared.Core.Initialize();
@@ -16,6 +16,16 @@ public sealed class NativePlaybackEngine : IAsyncDisposable
         var options = new List<string> { "--no-video-title-show", "--no-osd", "--file-caching=300" };
         // LibVLC 3.0.24 MMDevice leaks its init semaphore on each audio-output close.
         if (OperatingSystem.IsWindows()) options.Add("--aout=directsound");
+        if (!string.IsNullOrWhiteSpace(subtitleFont)) options.Add($"--freetype-font={subtitleFont.Trim()}");
+        if (boldSubtitles) options.Add("--freetype-bold");
+        var relativeSize = subtitleSize switch
+        {
+            SubtitleSize.Small => "--freetype-rel-fontsize=18",
+            SubtitleSize.Large => "--freetype-rel-fontsize=12",
+            SubtitleSize.ExtraLarge => "--freetype-rel-fontsize=6",
+            _ => null
+        };
+        if (relativeSize is not null) options.Add(relativeSize);
         _engine = new LibVLC(StartupDiagnostics.Enabled, options.ToArray());
         if (StartupDiagnostics.Enabled)
             _engine.Log += (_, e) => StartupDiagnostics.Write($"VLC {e.Level} {e.Module}: {e.Message}");

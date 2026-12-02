@@ -187,7 +187,7 @@ public sealed partial class MainWindow
         }
 
         if (!playing || _viewModel.ShowTrimTools || _viewModel.IsExporting || PlaybackBar.IsPointerOver ||
-            SpeedBox.IsDropDownOpen || AudioTrackBox.IsDropDownOpen ||
+            SpeedBox.IsDropDownOpen || AudioTrackBox.IsDropDownOpen || SubtitleTrackButton.Flyout?.IsOpen == true ||
             (_keyboardOnPlaybackBar && PlaybackBar.IsKeyboardFocusWithin))
         {
             ShowPlaybackBar();

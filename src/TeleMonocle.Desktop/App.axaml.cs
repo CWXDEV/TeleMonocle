@@ -22,7 +22,7 @@ public sealed partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var window = desktop.Args switch
+            var window = Program.RestartPlayback is { } restart ? new MainWindow(restart) : desktop.Args switch
             {
                 ["--play-queue", .. var songs] => new MainWindow(null, songs.Where(IsAudio).ToArray()),
                 ["--open-selection", .. var files] when files.Length > 1 && files.All(IsAudio) => new MainWindow(null, files),

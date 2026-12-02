@@ -8,6 +8,7 @@
 
 - View JPEG, PNG, BMP, WebP, and the first frame of GIFs. Zoom, pan, fit to the window, or view at original size.
 - Play videos and music with a smooth seek bar, playback speed, volume, audio-track selection, and song metadata.
+- Choose a subtitle track or **Off** from the playback controls. Set the font, size, and bold style for text subtitles in Settings, then choose **Restart to apply** to pick up where you left off.
 - Open photos, videos, and songs together in one **Queue**. Jump to a file with **Open selected** or use **Add files…** to append to the list.
 - Trim a video or crop it with a draggable, resizable box.
 - Use dark, light, or system appearance. The viewer remembers its window placement and playback volume.

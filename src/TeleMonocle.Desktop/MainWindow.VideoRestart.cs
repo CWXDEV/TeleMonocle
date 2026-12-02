@@ -33,7 +33,7 @@ public sealed partial class MainWindow
             _videoEnded = false;
             var index = AudioTrackBox.SelectedIndex;
             int? track = index >= 0 && index < _audioTracks.Length ? _audioTracks[index].Id : null;
-            await session.RestartVideoAsync(Math.Min(request.Position, TrimLength - 1), !request.Play, SelectedSpeed, track);
+            await session.RestartVideoAsync(Math.Min(request.Position, TrimLength - 1), !request.Play, SelectedSpeed, track, _subtitleTrackOverride);
             if (_closing || _viewModel.IsBusy || _videoRestart is not { } latest) return;
 
             var player = session.Player;
@@ -51,6 +51,7 @@ public sealed partial class MainWindow
             _viewModel.IsPlaying = latest.Play;
             if (latest.Play) StartPlaybackUpdates();
             RefreshAudioTracks(player);
+            RefreshSubtitleTracks(player);
         }
         catch (Exception exception)
         {

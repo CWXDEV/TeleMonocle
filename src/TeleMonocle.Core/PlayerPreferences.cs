@@ -4,13 +4,20 @@ using System.Text.Json.Serialization;
 namespace TeleMonocle.Core;
 
 public enum ThemePreference { Dark, Light, System }
+public enum SubtitleSize { Default, Small, Large, ExtraLarge }
 
 public sealed record PlayerPreferences(int Volume = 75, ThemePreference Theme = ThemePreference.Dark)
 {
+    public string SubtitleFont { get; init; } = "";
+    public SubtitleSize SubtitleSize { get; init; }
+    public bool BoldSubtitles { get; init; }
+
     public PlayerPreferences Normalize() => this with
     {
         Volume = Math.Clamp(Volume, 0, 100),
-        Theme = Enum.IsDefined(Theme) ? Theme : ThemePreference.Dark
+        Theme = Enum.IsDefined(Theme) ? Theme : ThemePreference.Dark,
+        SubtitleFont = SubtitleFont?.Trim() ?? "",
+        SubtitleSize = Enum.IsDefined(SubtitleSize) ? SubtitleSize : default
     };
 }
 
@@ -20,15 +27,24 @@ public sealed class PlayerPreferencesStore(string path)
 
     public PlayerPreferences Load() => (_file.Load() ?? new PlayerPreferences()).Normalize();
 
-    public bool Update(int? volume = null, ThemePreference? theme = null)
+    public bool Update(int? volume = null, ThemePreference? theme = null,
+        string? subtitleFont = null, SubtitleSize? subtitleSize = null, bool? boldSubtitles = null)
     {
-        if (volume is < 0 or > 100 || (theme.HasValue && !Enum.IsDefined(theme.Value))) return false;
-        if (volume is null && theme is null) return true;
+        if (volume is < 0 or > 100 || (theme.HasValue && !Enum.IsDefined(theme.Value)) ||
+            (subtitleSize.HasValue && !Enum.IsDefined(subtitleSize.Value))) return false;
+        if (volume is null && theme is null && subtitleFont is null && subtitleSize is null && boldSubtitles is null) return true;
         // Read/merge/write under a short file lock so independent instances keep each other's edits.
         return _file.Update(saved =>
         {
             var current = (saved ?? new PlayerPreferences()).Normalize();
-            return current with { Volume = volume ?? current.Volume, Theme = theme ?? current.Theme };
+            return current with
+            {
+                Volume = volume ?? current.Volume,
+                Theme = theme ?? current.Theme,
+                SubtitleFont = subtitleFont?.Trim() ?? current.SubtitleFont,
+                SubtitleSize = subtitleSize ?? current.SubtitleSize,
+                BoldSubtitles = boldSubtitles ?? current.BoldSubtitles
+            };
         });
     }
 }

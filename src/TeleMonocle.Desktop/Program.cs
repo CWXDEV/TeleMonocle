@@ -1,4 +1,5 @@
 using Avalonia;
+using System.Diagnostics;
 using TeleMonocle.Desktop.Platforms;
 using Microsoft.Win32;
 
@@ -7,11 +8,25 @@ namespace TeleMonocle.Desktop;
 internal static class Program
 {
     private static bool _lowMemory;
+    internal static PlaybackRestartState? RestartPlayback { get; private set; }
     [STAThread]
     public static int Main(string[] args)
     {
         _lowMemory = args.Contains("--low-memory");
         if (_lowMemory) args = args.Where(arg => arg != "--low-memory").ToArray();
+        if (args is ["--resume-after-restart", var token, var parent] &&
+            Guid.TryParseExact(token, "N", out var id) && int.TryParse(parent, out var parentId) &&
+            PlaybackRestartState.Take(id) is { } state)
+        {
+            try
+            {
+                using var previous = Process.GetProcessById(parentId);
+                if (!previous.WaitForExit(30_000)) return 1;
+            }
+            catch (ArgumentException) { } // The previous process already exited.
+            RestartPlayback = state;
+            args = [];
+        }
         TeleMonocle.Core.StartupDiagnostics.Write("Application starting");
         if (OperatingSystem.IsWindows() && args is ["--explorer-open", ..])
         {
@@ -52,5 +67,29 @@ internal static class Program
         }
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
+
+    internal static void Restart(PlaybackRestartState state)
+    {
+        var executable = Environment.ProcessPath ?? throw new InvalidOperationException("The TeleMonocle executable could not be found.");
+        var start = new ProcessStartInfo(executable) { UseShellExecute = false };
+        if (Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+            start.ArgumentList.Add(Path.GetFullPath(Environment.GetCommandLineArgs()[0]));
+        if (_lowMemory) start.ArgumentList.Add("--low-memory");
+        var id = Guid.NewGuid();
+        start.ArgumentList.Add("--resume-after-restart");
+        start.ArgumentList.Add(id.ToString("N"));
+        start.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        try
+        {
+            state.Write(id);
+            using var next = Process.Start(start) ?? throw new InvalidOperationException("TeleMonocle could not start.");
+        }
+        catch
+        {
+            PlaybackRestartState.Delete(id);
+            throw;
+        }
+    }
+
     public static AppBuilder BuildAvaloniaApp() => App.BuildAvaloniaApp(_lowMemory);
 }

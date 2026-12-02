@@ -66,6 +66,34 @@ public sealed class PlayerPreferencesTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void SubtitleAppearanceIsSavedAndLoaded()
+    {
+        var model = new MainViewModel();
+        var window = CreateWindow(model);
+        try
+        {
+            window.Show();
+            model.SubtitleFont = " Arial ";
+            model.SubtitleSizeIndex = (int)SubtitleSize.Large;
+            model.BoldSubtitles = true;
+            Assert.True(Store.Update(theme: ThemePreference.Light));
+            window.Close();
+        }
+        finally { window.Close(); }
+
+        var reopened = new MainViewModel();
+        var next = CreateWindow(reopened);
+        try
+        {
+            Assert.Equal("Arial", reopened.SubtitleFont);
+            Assert.Equal((int)SubtitleSize.Large, reopened.SubtitleSizeIndex);
+            Assert.True(reopened.BoldSubtitles);
+            Assert.Equal((int)ThemePreference.Light, reopened.ThemeIndex);
+        }
+        finally { next.Close(); }
+    }
+
+    [AvaloniaFact]
     public void SystemThemeUsesThePlatformPreference()
     {
         var model = new MainViewModel();

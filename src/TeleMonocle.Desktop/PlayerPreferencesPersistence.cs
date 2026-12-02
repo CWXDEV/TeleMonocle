@@ -10,22 +10,25 @@ public sealed class PlayerPreferencesPersistence
     private readonly Window _window;
     private readonly MainViewModel _model;
     private readonly PlayerPreferencesStore _store;
-    private readonly PlayerPreferences _initial;
+    private PlayerPreferences _saved;
 
     private PlayerPreferencesPersistence(Window window, MainViewModel model, PlayerPreferencesStore store)
     {
         _window = window;
         _model = model;
         _store = store;
-        _initial = store.Load();
-        model.Volume = _initial.Volume;
-        model.ThemeIndex = (int)_initial.Theme;
+        _saved = store.Load();
+        model.Volume = _saved.Volume;
+        model.ThemeIndex = (int)_saved.Theme;
+        model.SubtitleFont = _saved.SubtitleFont;
+        model.SubtitleSizeIndex = (int)_saved.SubtitleSize;
+        model.BoldSubtitles = _saved.BoldSubtitles;
         ApplyTheme();
         model.PropertyChanged += Changed;
         window.Closed += Closed;
     }
 
-    public static void Attach(Window window, MainViewModel model, PlayerPreferencesStore store) => _ = new PlayerPreferencesPersistence(window, model, store);
+    public static PlayerPreferencesPersistence Attach(Window window, MainViewModel model, PlayerPreferencesStore store) => new(window, model, store);
 
     private void Changed(object? sender, PropertyChangedEventArgs e)
     {
@@ -39,11 +42,26 @@ public sealed class PlayerPreferencesPersistence
         _ => ThemeVariant.Dark
     };
 
+    internal bool Save()
+    {
+        var current = new PlayerPreferences((int)Math.Round(_model.Volume), (ThemePreference)_model.ThemeIndex)
+        {
+            SubtitleFont = _model.SubtitleFont,
+            SubtitleSize = (SubtitleSize)_model.SubtitleSizeIndex,
+            BoldSubtitles = _model.BoldSubtitles
+        }.Normalize();
+        if (!_store.Update(current.Volume != _saved.Volume ? current.Volume : null,
+            current.Theme != _saved.Theme ? current.Theme : null,
+            current.SubtitleFont != _saved.SubtitleFont ? current.SubtitleFont : null,
+            current.SubtitleSize != _saved.SubtitleSize ? current.SubtitleSize : null,
+            current.BoldSubtitles != _saved.BoldSubtitles ? current.BoldSubtitles : null)) return false;
+        _saved = current;
+        return true;
+    }
+
     private void Closed(object? sender, EventArgs e)
     {
-        var current = new PlayerPreferences((int)Math.Round(_model.Volume), (ThemePreference)_model.ThemeIndex).Normalize();
-        _store.Update(current.Volume != _initial.Volume ? current.Volume : null,
-            current.Theme != _initial.Theme ? current.Theme : null);
+        Save();
         _model.PropertyChanged -= Changed;
         _window.Closed -= Closed;
     }
