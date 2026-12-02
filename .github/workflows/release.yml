@@ -1,0 +1,45 @@
+name: Windows Native AOT release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build Windows x64 portable ZIP
+        shell: pwsh
+        run: ./scripts/Publish-WindowsPortable.ps1 -ArchiveName TeleMonocle-win-x64-aot.zip
+      - name: Attach ZIP to draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $archive = Get-Item -LiteralPath 'artifacts/portable/TeleMonocle-win-x64-aot.zip'
+          $releaseJson = gh release view $tag --json isDraft,assets 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            $url = gh release create $tag $archive.FullName --verify-tag --draft --prerelease --title "TeleMonocle $tag" --notes-from-tag
+            if ($LASTEXITCODE -eq 0) { Write-Output "::notice::Draft release: $url" }
+          } else {
+            $release = $releaseJson | ConvertFrom-Json
+            if ($archive.Name -in $release.assets.name) { return }
+            if (-not $release.isDraft) { throw "Release $tag is already public." }
+            gh release upload $tag $archive.FullName
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Could not attach $($archive.Name) to release $tag." }

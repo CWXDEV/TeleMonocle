@@ -18,7 +18,7 @@ Run these commands from the repository root in x64 PowerShell 7. Native AOT requ
 ./scripts/Publish-WindowsPortable.ps1 -ArchiveName TeleMonocle-win-x64-local.zip
 ```
 
-The script creates an unsigned local-evaluation ZIP under `artifacts/portable`. Extract the entire ZIP and launch `TeleMonocle.exe`. The ZIP contains the x64 LibVLC runtime and the project's notices. FFmpeg and ffprobe are supplied separately. Review the exact runtime payload before publishing a GitHub release binary. [Redistribution checklist](../THIRD-PARTY-NOTICES.md#before-publishing-binaries)
+The script creates an unsigned local-evaluation ZIP under `artifacts/portable`. Extract the entire ZIP and launch `TeleMonocle.exe`. The ZIP contains the x64 LibVLC runtime and the project's notices. FFmpeg and ffprobe are supplied separately.
 
 To publish to a folder for local testing:
 
@@ -28,6 +28,17 @@ dotnet publish src/TeleMonocle.Desktop -c Release -r win-x64 -p:PublishAot=true 
 ```
 
 On Windows, the build generates LibVLC's plugin cache. Keep `plugins.dat` beside the matching plugins. If the build was cross-published, run `TeleMonocle.exe --generate-plugin-cache` on Windows of the matching architecture.
+
+### Draft a GitHub release
+
+Create an annotated `v*` tag on the commit to release. Put the user-facing change summary in the tag message.
+
+```sh
+git tag -a v0.2.0 -F path/to/release-notes.md
+git push origin v0.2.0
+```
+
+GitHub Actions builds the Windows x64 Native AOT ZIP and attaches it to a draft prerelease with the tag message as its release notes. Review the exact runtime payload before publishing the draft. [Release workflow](../.github/workflows/release.yml) · [Redistribution checklist](../THIRD-PARTY-NOTICES.md#before-publishing-binaries)
 
 The Windows executable supports `--register-open-with` and `--unregister-open-with` for the current user. An exit code of 0 means success. Code 1 indicates a failed or unsupported operation. Code 2 means another build owns the registration.
 
