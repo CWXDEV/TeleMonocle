@@ -130,6 +130,13 @@ Run build and core tests on Windows, macOS, and Linux from the outset. Add nativ
 
 Select minimum OS versions from the intersection of .NET 11, Avalonia, and the chosen media binaries, then publish a tested OS and architecture matrix. Use unsigned Windows builds and platform-specific assets. Before publishing binary downloads, verify the third-party notices, corresponding source, and relinking requirements for the exact package. Linux packaging requires native dependency checks.
 
+### Windows installer and uninstall
+
+- Package the Windows x64 Native AOT build with Inno Setup. Install for the current user without administrator rights and provide an uninstall entry in Windows Installed apps. Continue offering the portable ZIP.
+- Offer registration for **Open with** and the **Send to → Play in TeleMonocle** shortcut as optional setup choices. Use the existing registration and cleanup commands.
+- Before removing the installed files, unregister any Open with entries and remove any Send to shortcut owned by that installation. Offer a separate checkbox to delete saved preferences and window placement. Preserve user media, Windows default-app choices, and registrations that belong to another copy of TeleMonocle.
+- Verify install, upgrade, and uninstall on a clean Windows account. Check Explorer integration when selected, confirm that uninstall removes the installed payload and its shell entries, and verify both choices for saved settings.
+
 ## 8. First implementation slice
 
 Install and pin .NET 11, scaffold the three projects, and create a minimal window that opens a JPEG, plays an MP4 and MP3, and exports a selected MP4 interval. Measure that slice on all three OSes before expanding the interface. Its output should be a backend decision, tested version set, format matrix, reproducible benchmarks, and a concrete next-phase backlog.
