@@ -106,5 +106,6 @@ public sealed partial class MainWindow
     }
 
     private static bool IsUpdateError(Exception error) => error is IOException or UnauthorizedAccessException or InvalidDataException or
-        HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException or Win32Exception;
+        HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or System.Xml.XmlException or
+        InvalidOperationException or Win32Exception;
 }

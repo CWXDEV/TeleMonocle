@@ -27,24 +27,34 @@ jobs:
         run: |
           $version = if ($env:GITHUB_REF_NAME -cmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { $env:GITHUB_REF_NAME } else { '0.0.0' }
           ./scripts/Publish-WindowsPortable.ps1 -ArchiveName TeleMonocle-win-x64-aot.zip -ReleaseVersion $version
-      - name: Attach ZIP to draft release
+      - name: Attach ZIP and update metadata to draft release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = $env:GITHUB_REF_NAME
           $archive = Get-Item -LiteralPath 'artifacts/portable/TeleMonocle-win-x64-aot.zip'
-          $releaseJson = gh release view $tag --json isDraft,assets 2>$null
+          $metadataPath = $archive.FullName + '.update.json'
+          $metadataName = $archive.Name + '.update.json'
+          $releaseJson = gh release view $tag --json isDraft,assets,url 2>$null
           if ($LASTEXITCODE -ne 0) {
-            $url = gh release create $tag $archive.FullName --verify-tag --draft --prerelease --title "TeleMonocle $tag" --notes-from-tag
-            if ($LASTEXITCODE -eq 0) { Write-Output "::notice::Draft release: $url" }
+            $url = gh release create $tag --verify-tag --draft --prerelease --title "TeleMonocle $tag" --notes-from-tag
+            if ($LASTEXITCODE -ne 0) { throw "Could not create draft release $tag." }
           } else {
             $release = $releaseJson | ConvertFrom-Json
-            if ($archive.Name -in $release.assets.name) { return }
+            $uploaded = ($release.assets | Where-Object state -eq 'uploaded').name
+            if ($archive.Name -in $uploaded -and $metadataName -in $uploaded) { return }
             if (-not $release.isDraft) { throw "Release $tag is already public." }
-            gh release upload $tag $archive.FullName
+            $url = $release.url
           }
+
+          @{ size = $archive.Length; sha256 = (Get-FileHash -LiteralPath $archive.FullName -Algorithm SHA256).Hash.ToLowerInvariant() } |
+            ConvertTo-Json -Compress | Set-Content -LiteralPath $metadataPath -Encoding utf8
+          gh release upload $tag $archive.FullName --clobber
           if ($LASTEXITCODE -ne 0) { throw "Could not attach $($archive.Name) to release $tag." }
+          gh release upload $tag $metadataPath --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Could not attach $metadataName to release $tag." }
+          Write-Output "::notice::Draft release: $url"
 
   linux:
     needs: release

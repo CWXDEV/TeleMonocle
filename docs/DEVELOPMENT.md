@@ -40,7 +40,7 @@ git push origin v0.2.0
 
 GitHub Actions builds Windows and Linux x64 Native AOT archives and attaches both to a draft prerelease with the tag message as its release notes. Review the exact runtime payload before publishing the draft. [Release workflow](../.github/workflows/release.yml) · [Linux setup](LINUX-TESTING.md) · [Redistribution checklist](../THIRD-PARTY-NOTICES.md#before-publishing-binaries)
 
-Use a tag of the form `vMAJOR.MINOR.PATCH` for in-app updates. Windows packaging records the tag version in `telemonocle-package.txt`. The app checks published GitHub releases for the matching Windows ZIP and verifies GitHub's SHA-256 digest before applying it. A published release marked as a prerelease can still be offered when its tag uses this format.
+Use a tag of the form `vMAJOR.MINOR.PATCH` for in-app updates. Windows packaging records the tag version in `telemonocle-package.txt`. The app reads GitHub's public Atom feed, then uses the byte count and SHA-256 in the Windows ZIP's `.update.json` release asset to verify its download. Published prereleases can be offered when they use this tag format and have the matching metadata asset.
 
 The Windows executable supports `--register-open-with` and `--unregister-open-with` for the current user. An exit code of 0 means success. Code 1 indicates a failed or unsupported operation. Code 2 means another build owns the registration.
 

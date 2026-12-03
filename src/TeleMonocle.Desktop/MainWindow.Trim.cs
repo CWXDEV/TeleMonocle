@@ -24,7 +24,15 @@ public sealed partial class MainWindow
     {
         _viewModel.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(MainViewModel.IsEditingVideo)) ApplyPlaybackTrimBounds();
+            if (e.PropertyName != nameof(MainViewModel.IsEditingVideo)) return;
+            var playhead = (long)PositionSlider.Value;
+            if (_viewModel.IsEditingVideo && playhead > 0 && playhead < TrimLength)
+            {
+                if (playhead >= TrimEnd) _trimEnd = null;
+                _trimStart = playhead;
+                UpdateTrimTimeline();
+            }
+            ApplyPlaybackTrimBounds();
         };
         TrimTimeline.SizeChanged += (_, _) => UpdateTrimTimeline();
         foreach (var handle in new[] { TrimStartHandle, TrimEndHandle })

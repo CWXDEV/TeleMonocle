@@ -1,8 +1,10 @@
 using System.Buffers;
-using System.Net.Http.Headers;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Xml;
+using System.Xml.Linq;
 
 namespace TeleMonocle.Desktop.Platforms;
 
@@ -15,42 +17,60 @@ internal static class GitHubUpdates
 {
     internal const string Repository = "https://github.com/CWXDEV/TeleMonocle";
     private const string AssetName = "TeleMonocle-win-x64-aot.zip";
-    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(20) };
-
-    internal static async Task<ReleaseUpdate?> CheckAsync(Version current, CancellationToken cancellation)
+    private const string TagUrl = Repository + "/releases/tag/v";
+    private static readonly HttpClient Client = new()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.github.com/repos/CWXDEV/TeleMonocle/releases?per_page=30");
-        request.Headers.UserAgent.ParseAdd("TeleMonocle-UpdateCheck");
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-        using var response = await Client.SendAsync(request, cancellation);
-        response.EnsureSuccessStatusCode();
-        using var json = await response.Content.ReadAsStreamAsync(cancellation);
-        return await ReadReleasesAsync(json, current, cancellation);
+        Timeout = TimeSpan.FromSeconds(20),
+        MaxResponseContentBufferSize = 2 * 1024 * 1024
+    };
+
+    internal static Task<ReleaseUpdate?> CheckAsync(Version current, CancellationToken cancellation) =>
+        CheckAsync(Client, current, cancellation);
+
+    internal static async Task<ReleaseUpdate?> CheckAsync(HttpClient client, Version current, CancellationToken cancellation)
+    {
+        using var feed = await client.GetAsync($"{Repository}/releases.atom", cancellation);
+        feed.EnsureSuccessStatusCode();
+        using var stream = await feed.Content.ReadAsStreamAsync(cancellation);
+        foreach (var version in await ReadVersionsAsync(stream, current, cancellation))
+        {
+            var download = new Uri($"{Repository}/releases/download/v{version}/{AssetName}");
+            using var response = await client.GetAsync(download.AbsoluteUri + ".update.json", cancellation);
+            // A tag can appear in the feed before its downloadable release is public.
+            if (response.StatusCode == HttpStatusCode.NotFound) continue;
+            response.EnsureSuccessStatusCode();
+            using var json = await response.Content.ReadAsStreamAsync(cancellation);
+            var metadata = await JsonSerializer.DeserializeAsync(json, ReleaseJsonContext.Default.UpdateAsset, cancellation);
+            if (metadata is not { Size: > 0 and <= 512 * 1024 * 1024, Sha256: { Length: 64 } digest })
+                throw new InvalidDataException("The release is missing valid update metadata.");
+            var hash = new byte[32];
+            if (Convert.FromHexString(digest, hash, out _, out _) != OperationStatus.Done)
+                throw new InvalidDataException("The release has an invalid SHA-256 checksum.");
+            return new(version, download, metadata.Size, hash);
+        }
+        return null;
     }
 
-    internal static async Task<ReleaseUpdate?> ReadReleasesAsync(Stream json, Version current, CancellationToken cancellation)
+    private static async Task<IEnumerable<Version>> ReadVersionsAsync(Stream stream, Version current, CancellationToken cancellation)
     {
-        var releases = await JsonSerializer.DeserializeAsync(json, ReleaseJsonContext.Default.GitHubReleaseArray, cancellation)
-            ?? throw new InvalidDataException("GitHub returned an empty release list.");
-        ReleaseUpdate? newest = null;
-        foreach (var release in releases)
+        using var reader = XmlReader.Create(stream, new XmlReaderSettings
         {
-            if (release.Draft || release.Tag is not { } tag || !tag.StartsWith('v') ||
-                !Version.TryParse(tag.AsSpan(1), out var version) || version.Build < 0 || version.Revision >= 0 ||
-                tag != $"v{version}" || version <= (newest?.Version ?? current)) continue;
+            Async = true,
+            DtdProcessing = DtdProcessing.Prohibit,
+            MaxCharactersInDocument = 2 * 1024 * 1024
+        });
+        var document = await XDocument.LoadAsync(reader, LoadOptions.None, cancellation);
+        XNamespace atom = "http://www.w3.org/2005/Atom";
+        if (document.Root is not { } root || root.Name != atom + "feed")
+            throw new InvalidDataException("GitHub returned an invalid release feed.");
 
-            foreach (var asset in release.Assets ?? [])
-            {
-                var url = $"{Repository}/releases/download/{tag}/{AssetName}";
-                if (asset.Name != AssetName || asset.State != "uploaded" || asset.Size is <= 0 or > 512 * 1024 * 1024 ||
-                    asset.Url != url || asset.Digest is not { Length: 71 } digest || !digest.StartsWith("sha256:", StringComparison.Ordinal)) continue;
-                var hash = new byte[32];
-                if (Convert.FromHexString(digest.AsSpan(7), hash, out _, out _) != OperationStatus.Done) continue;
-                newest = new(version, new Uri(url), asset.Size, hash);
-                break;
-            }
-        }
-        return newest;
+        var versions = new HashSet<Version>();
+        foreach (var link in root.Elements(atom + "entry").Elements(atom + "link"))
+            if ((string?)link.Attribute("href") is { } url && url.StartsWith(TagUrl, StringComparison.Ordinal) &&
+                Version.TryParse(url.AsSpan(TagUrl.Length), out var version) && version.Build >= 0 && version.Revision < 0 &&
+                url == TagUrl + version && version > current)
+                versions.Add(version);
+        return versions.OrderDescending();
     }
 
     internal static async Task DownloadAsync(ReleaseUpdate update, string path, IProgress<int> progress, CancellationToken cancellation)
@@ -75,7 +95,7 @@ internal static class GitHubUpdates
         while ((read = await source.ReadAsync(buffer.AsMemory(), cancellation)) > 0)
         {
             total += read;
-            if (total > update.Size) throw new InvalidDataException("The update download is larger than GitHub listed.");
+            if (total > update.Size) throw new InvalidDataException("The update download is larger than the release metadata lists.");
             hash.AppendData(buffer, 0, read);
             await destination.WriteAsync(buffer.AsMemory(0, read), cancellation);
             var nextPercent = (int)(100 * total / update.Size);
@@ -86,14 +106,12 @@ internal static class GitHubUpdates
             }
         }
         if (total != update.Size || !CryptographicOperations.FixedTimeEquals(hash.GetHashAndReset(), update.Hash))
-            throw new InvalidDataException("The update download did not match the SHA-256 checksum from GitHub.");
+            throw new InvalidDataException("The update download did not match the release size or SHA-256 checksum.");
     }
 }
 
-internal sealed record GitHubRelease([property: JsonPropertyName("tag_name")] string? Tag, bool Draft, GitHubAsset[]? Assets);
-internal sealed record GitHubAsset(string? Name, string? State, long Size, string? Digest,
-    [property: JsonPropertyName("browser_download_url")] string? Url);
+internal sealed record UpdateAsset(long Size, string? Sha256);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
-[JsonSerializable(typeof(GitHubRelease[]))]
+[JsonSerializable(typeof(UpdateAsset))]
 internal sealed partial class ReleaseJsonContext : JsonSerializerContext;

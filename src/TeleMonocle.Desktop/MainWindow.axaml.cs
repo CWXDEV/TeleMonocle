@@ -350,11 +350,7 @@ public sealed partial class MainWindow : Window
         if (_viewModel.IsVideo) UpdatePlaybackBar(playing);
         var length = player.Length;
         if (length > 0 && length != _duration.TotalMilliseconds)
-        {
-            _duration = TimeSpan.FromMilliseconds(length);
-            PositionSlider.Maximum = length;
-            UpdateTrimDuration();
-        }
+            UpdatePlaybackDuration(length);
         var time = Math.Max(0, player.Time);
         var position = _playbackClock.Update(time, Stopwatch.GetTimestamp(), playing ? player.Rate : 0);
         if (_duration > TimeSpan.Zero) position = Math.Min(position, (long)_duration.TotalMilliseconds);
@@ -378,6 +374,13 @@ public sealed partial class MainWindow : Window
             SetPositionSlider(position);
         }
         ShowPosition(position);
+    }
+
+    internal void UpdatePlaybackDuration(long milliseconds)
+    {
+        _duration = TimeSpan.FromMilliseconds(milliseconds);
+        PositionSlider.Maximum = milliseconds;
+        UpdateTrimDuration();
     }
 
     private static string PlaybackTimestamp(TimeSpan value) =>

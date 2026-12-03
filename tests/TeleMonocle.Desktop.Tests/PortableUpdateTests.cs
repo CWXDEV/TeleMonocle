@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Avalonia.Controls;
@@ -24,24 +25,66 @@ public sealed class PortableUpdateTests : IDisposable
     public async Task CheckSelectsNewestPublishedWindowsPackageWithVerifiedMetadata()
     {
         var digest = new string('a', 64);
-        string Release(string tag, string asset = Asset, bool draft = false, string? url = null, string? hash = null) => $$"""
-            {"tag_name":"{{tag}}","draft":{{(draft ? "true" : "false")}},"prerelease":true,"assets":[
-              {"name":"{{asset}}","state":"uploaded","size":10,"digest":"sha256:{{hash ?? digest}}",
-               "browser_download_url":"{{url ?? $"{GitHubUpdates.Repository}/releases/download/{tag}/{asset}"}}"}]}
-            """;
-        var releases = string.Join(',', new[]
+        var requests = new List<string>();
+        using var client = new HttpClient(new ReleaseHandler(url =>
         {
-            Release("v0.4.0"), Release("v0.5.0"), Release("v0.2.0"), Release("v0.8.0", draft: true),
-            Release("v0.8.1", asset: "TeleMonocle-linux-x64-aot.tar.gz"), Release("v0.8.2", url: "https://example.com/bad.zip"),
-            Release("v0.8.3", hash: new string('z', 64))
-        });
-        using var json = new MemoryStream(Encoding.UTF8.GetBytes($"[{releases}]"));
-        var found = await GitHubUpdates.ReadReleasesAsync(json, new Version(0, 3, 0), TestContext.Current.CancellationToken);
+            requests.Add(url);
+            return url switch
+            {
+                GitHubUpdates.Repository + "/releases.atom" => Feed("v0.4.0", "v0.5.0", "v0.2.0", "v0.8.0", "v0.9.0-beta", "v00.9.0"),
+                GitHubUpdates.Repository + "/releases/download/v0.8.0/" + Asset + ".update.json" => new(HttpStatusCode.NotFound),
+                GitHubUpdates.Repository + "/releases/download/v0.5.0/" + Asset + ".update.json" => new(HttpStatusCode.OK)
+                {
+                    Content = new StringContent($$"""{"sha256":"{{digest}}","size":10}""")
+                },
+                _ => throw new InvalidOperationException($"Unexpected request: {url}")
+            };
+        }));
+        var found = await GitHubUpdates.CheckAsync(client, new Version(0, 3, 0), TestContext.Current.CancellationToken);
         Assert.NotNull(found);
         Assert.Equal(new Version(0, 5, 0), found.Version);
+        Assert.Equal($"{GitHubUpdates.Repository}/releases/download/v0.5.0/{Asset}", found.Download.AbsoluteUri);
+        Assert.Equal(10, found.Size);
         Assert.Equal(Convert.FromHexString(digest), found.Hash);
-        json.Position = 0;
-        Assert.Null(await GitHubUpdates.ReadReleasesAsync(json, found.Version, TestContext.Current.CancellationToken));
+        Assert.Equal(3, requests.Count);
+
+        requests.Clear();
+        Assert.Null(await GitHubUpdates.CheckAsync(client, new Version(0, 8, 0), TestContext.Current.CancellationToken));
+        Assert.Single(requests);
+    }
+
+    [Theory]
+    [InlineData(0, 'a')]
+    [InlineData(536870913, 'a')]
+    [InlineData(10, 'z')]
+    public async Task CheckRejectsInvalidUpdateMetadata(long size, char digestCharacter)
+    {
+        var digest = new string(digestCharacter, 64);
+        using var client = new HttpClient(new ReleaseHandler(url => url.EndsWith(".atom", StringComparison.Ordinal) ? Feed("v0.5.0") : new(HttpStatusCode.OK)
+        {
+            Content = new StringContent($$"""{"size":{{size}},"sha256":"{{digest}}"}""")
+        }));
+        await Assert.ThrowsAsync<InvalidDataException>(() => GitHubUpdates.CheckAsync(client, new Version(0, 3, 0), TestContext.Current.CancellationToken));
+    }
+
+    private static HttpResponseMessage Feed(params string[] tags)
+    {
+        var entries = string.Concat(tags.Select(tag => $"""<entry><link rel="alternate" href="{GitHubUpdates.Repository}/releases/tag/{tag}"/></entry>"""));
+        return new(HttpStatusCode.OK)
+        {
+            Content = new StringContent($"""
+                <feed xmlns="http://www.w3.org/2005/Atom">
+                  {entries}
+                  <entry><link rel="alternate" href="https://example.com/releases/tag/v9.0.0"/></entry>
+                </feed>
+                """, Encoding.UTF8, "application/atom+xml")
+        };
+    }
+
+    private sealed class ReleaseHandler(Func<string, HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(respond(request.RequestUri!.AbsoluteUri));
     }
 
     [Fact]
