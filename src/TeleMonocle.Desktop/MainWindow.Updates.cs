@@ -1,7 +1,10 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Avalonia.Automation;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using TeleMonocle.Desktop.Platforms;
 
 namespace TeleMonocle.Desktop;
@@ -17,21 +20,37 @@ public sealed partial class MainWindow
     {
         if (Program.UpdateStatus.Length > 0) _viewModel.Status = Program.UpdateStatus;
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64) return;
-        try { _packageVersion = PortablePackage.InstalledVersion(AppContext.BaseDirectory); }
+        Version? version;
+        try { version = PortablePackage.InstalledVersion(AppContext.BaseDirectory); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException) { return; }
-        if (_packageVersion is null || _packageVersion == new Version(0, 0, 0)) return;
-        UpdateVersion.Text = $"Version {_packageVersion}";
-        UpdatePanel.IsVisible = true;
+        if (version is null || version == new Version(0, 0, 0)) return;
+        ConfigureUpdateControls(version, _viewModel.CheckForUpdatesOnStartup, GitHubUpdates.CheckAsync);
     }
 
-    private async void CheckUpdateClick(object? sender, RoutedEventArgs e)
+    internal void ConfigureUpdateControls(Version version, bool checkOnStartup, Func<Version, CancellationToken, Task<ReleaseUpdate?>> check)
     {
-        if (_closing || _updateCancellation is not null || _packageVersion is not { } version) return;
-        _updateTask = CheckUpdateAsync(version);
-        await _updateTask;
+        _packageVersion = version;
+        UpdateVersion.Text = $"Version {version}";
+        UpdatePanel.IsVisible = true;
+        if (checkOnStartup) Opened += CheckAfterOpening;
+
+        void CheckAfterOpening(object? sender, EventArgs e)
+        {
+            Opened -= CheckAfterOpening;
+            Dispatcher.UIThread.Post(() => _ = StartUpdateCheck(check, onStartup: true), DispatcherPriority.Background);
+        }
     }
 
-    private async Task CheckUpdateAsync(Version version)
+    private async void CheckUpdateClick(object? sender, RoutedEventArgs e) => await StartUpdateCheck(GitHubUpdates.CheckAsync);
+
+    private Task StartUpdateCheck(Func<Version, CancellationToken, Task<ReleaseUpdate?>> check, bool onStartup = false)
+    {
+        if (_closing || _updateCancellation is not null || _packageVersion is not { } version) return Task.CompletedTask;
+        _updateTask = CheckUpdateAsync(version, check, onStartup);
+        return _updateTask;
+    }
+
+    private async Task CheckUpdateAsync(Version version, Func<Version, CancellationToken, Task<ReleaseUpdate?>> check, bool onStartup)
     {
         using var cancellation = new CancellationTokenSource();
         _updateCancellation = cancellation;
@@ -40,9 +59,16 @@ public sealed partial class MainWindow
         UpdateMessage.Text = "Checking GitHub for updates…";
         try
         {
-            _availableUpdate = await GitHubUpdates.CheckAsync(version, cancellation.Token);
-            UpdateMessage.Text = _availableUpdate is { } update ? $"Version {update.Version} is available." : "You’re up to date.";
-            UpdateActions.IsVisible = _availableUpdate is not null;
+            var update = await check(version, cancellation.Token);
+            cancellation.Token.ThrowIfCancellationRequested();
+            _availableUpdate = update;
+            UpdateMessage.Text = update is null ? "You’re up to date." : $"Version {update.Version} is available.";
+            var settingsLabel = update is null ? "Settings" : $"Settings · Version {update.Version} available";
+            SettingsButton.Classes.Set("selected", update is not null);
+            ToolTip.SetTip(SettingsButton, settingsLabel);
+            AutomationProperties.SetName(SettingsButton, settingsLabel);
+            if (onStartup && update is not null && _viewModel.Status.Length == 0)
+                _viewModel.Status = $"TeleMonocle {update.Version} is available. Open Settings to update.";
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception error) when (IsUpdateError(error)) { UpdateMessage.Text = "Could not check for updates. " + error.Message; }
@@ -50,6 +76,7 @@ public sealed partial class MainWindow
         {
             _updateCancellation = null;
             CheckUpdateButton.IsEnabled = true;
+            UpdateActions.IsVisible = _availableUpdate is not null;
         }
     }
 

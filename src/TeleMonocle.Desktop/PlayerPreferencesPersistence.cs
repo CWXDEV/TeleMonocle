@@ -24,6 +24,7 @@ public sealed class PlayerPreferencesPersistence
         model.SubtitleSizeIndex = (int)_saved.SubtitleSize;
         model.BoldSubtitles = _saved.BoldSubtitles;
         model.ReuseVideoWindow = _saved.ReuseVideoWindow;
+        model.CheckForUpdatesOnStartup = _saved.CheckForUpdatesOnStartup;
         ApplyTheme();
         model.PropertyChanged += Changed;
         window.Closed += Closed;
@@ -37,15 +38,18 @@ public sealed class PlayerPreferencesPersistence
     private void Changed(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.ThemeIndex)) ApplyTheme();
-        if (e.PropertyName == nameof(MainViewModel.ReuseVideoWindow) && _model.ReuseVideoWindow != _saved.ReuseVideoWindow)
+        if (e.PropertyName is not (nameof(MainViewModel.ReuseVideoWindow) or nameof(MainViewModel.CheckForUpdatesOnStartup))) return;
+        var reuse = _model.ReuseVideoWindow;
+        var check = _model.CheckForUpdatesOnStartup;
+        if (_store.Update(reuseVideoWindow: reuse == _saved.ReuseVideoWindow ? null : reuse,
+            checkForUpdatesOnStartup: check == _saved.CheckForUpdatesOnStartup ? null : check))
+            _saved = _saved with { ReuseVideoWindow = reuse, CheckForUpdatesOnStartup = check };
+        else
         {
-            if (_store.Update(reuseVideoWindow: _model.ReuseVideoWindow))
-                _saved = _saved with { ReuseVideoWindow = _model.ReuseVideoWindow };
-            else
-            {
-                _model.ReuseVideoWindow = _saved.ReuseVideoWindow;
-                _model.Status = "Could not save the video window setting.";
-            }
+            _model.ReuseVideoWindow = _saved.ReuseVideoWindow;
+            _model.CheckForUpdatesOnStartup = _saved.CheckForUpdatesOnStartup;
+            _model.Status = e.PropertyName == nameof(MainViewModel.ReuseVideoWindow)
+                ? "Could not save the video window setting." : "Could not save the startup update setting.";
         }
     }
 
@@ -63,7 +67,8 @@ public sealed class PlayerPreferencesPersistence
             SubtitleFont = _model.SubtitleFont,
             SubtitleSize = (SubtitleSize)_model.SubtitleSizeIndex,
             BoldSubtitles = _model.BoldSubtitles,
-            ReuseVideoWindow = _model.ReuseVideoWindow
+            ReuseVideoWindow = _model.ReuseVideoWindow,
+            CheckForUpdatesOnStartup = _model.CheckForUpdatesOnStartup
         }.Normalize();
         if (!_store.Update(current.Volume != _saved.Volume ? current.Volume : null,
             current.Theme != _saved.Theme ? current.Theme : null,

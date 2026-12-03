@@ -134,7 +134,7 @@
             <Button Classes="quiet icon" Click="FullscreenClick" AutomationProperties.Name="Toggle fullscreen" ToolTip.Tip="Toggle fullscreen (F11)">
               <Path Classes="icon" Data="M 0,4 V 0 H 4 M 10,0 H 14 V 4 M 14,10 V 14 H 10 M 4,14 H 0 V 10" />
             </Button>
-            <Button Classes="quiet icon" AutomationProperties.Name="Settings" ToolTip.Tip="Settings">
+            <Button x:Name="SettingsButton" Classes="quiet icon" AutomationProperties.Name="Settings" ToolTip.Tip="Settings">
               <Path Classes="icon" Data="M 0,2 H 5 M 9,2 H 14 M 5,0 V 4 M 0,7 H 9 M 13,7 H 14 M 9,5 V 9 M 0,12 H 3 M 7,12 H 14 M 3,10 V 14" />
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="7" FlyoutPresenterClasses="viewer-menu">
@@ -188,6 +188,8 @@
                         <TextBlock x:Name="UpdateVersion" VerticalAlignment="Center" Classes="muted" />
                         <Button x:Name="CheckUpdateButton" Grid.Column="1" Content="Check for updates" Classes="quiet" Click="CheckUpdateClick" />
                       </Grid>
+                      <CheckBox x:Name="CheckForUpdatesOnStartupBox" Content="Check for updates on startup"
+                                IsChecked="{Binding CheckForUpdatesOnStartup, Mode=TwoWay}" />
                       <TextBlock x:Name="UpdateMessage" TextWrapping="Wrap" Classes="muted" />
                       <StackPanel x:Name="UpdateActions" IsVisible="False" Orientation="Horizontal" Spacing="6">
                         <Button x:Name="InstallUpdateButton" Content="Update and restart" Classes="quiet" Click="InstallUpdateClick" />

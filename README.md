@@ -38,7 +38,7 @@ On Windows, extract the whole portable ZIP before running `TeleMonocle.exe`. Bui
 
 ### Update on Windows
 
-In a versioned Windows x64 portable release, choose **Settings → Check for updates**. If a newer release is available, choose **Update and restart** to download and verify it, then replace the packaged files. Your media and settings stay where they are. Close any other TeleMonocle windows before applying an update. Older builds without **Check for updates** need one manual download from the release page. [GitHub releases](https://github.com/CWXDEV/TeleMonocle/releases)
+In a versioned Windows x64 portable release, choose **Settings → Check for updates**. Enable **Check for updates on startup** to check in the background each time TeleMonocle opens. If a newer release is available, choose **Update and restart** to download and verify it, then replace the packaged files. Your media and settings stay where they are. Close any other TeleMonocle windows before applying an update. Older builds without **Check for updates** need one manual download from the release page. [GitHub releases](https://github.com/CWXDEV/TeleMonocle/releases)
 
 ### Open with on Windows
 

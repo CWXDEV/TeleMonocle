@@ -110,6 +110,29 @@ public sealed class PlayerPreferencesTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void StartupUpdateCheckIsOffByDefaultAndSavedIndependently()
+    {
+        var model = new MainViewModel();
+        var window = CreateWindow(model);
+        try
+        {
+            Assert.False(model.CheckForUpdatesOnStartup);
+            Assert.True(Store.Update(reuseVideoWindow: true));
+            model.Volume = 23;
+            model.CheckForUpdatesOnStartup = true;
+            Assert.True(Store.Load().CheckForUpdatesOnStartup);
+            Assert.True(Store.Load().ReuseVideoWindow);
+            Assert.Equal(75, Store.Load().Volume);
+        }
+        finally { window.Close(); }
+
+        var reopened = new MainViewModel();
+        var next = CreateWindow(reopened);
+        try { Assert.True(reopened.CheckForUpdatesOnStartup); }
+        finally { next.Close(); }
+    }
+
+    [AvaloniaFact]
     public void SystemThemeUsesThePlatformPreference()
     {
         var model = new MainViewModel();

@@ -12,6 +12,7 @@ public sealed record PlayerPreferences(int Volume = 75, ThemePreference Theme = 
     public SubtitleSize SubtitleSize { get; init; }
     public bool BoldSubtitles { get; init; }
     public bool ReuseVideoWindow { get; init; }
+    public bool CheckForUpdatesOnStartup { get; init; }
 
     public PlayerPreferences Normalize() => this with
     {
@@ -29,12 +30,13 @@ public sealed class PlayerPreferencesStore(string path)
     public PlayerPreferences Load() => (_file.Load() ?? new PlayerPreferences()).Normalize();
 
     public bool Update(int? volume = null, ThemePreference? theme = null,
-        string? subtitleFont = null, SubtitleSize? subtitleSize = null, bool? boldSubtitles = null, bool? reuseVideoWindow = null)
+        string? subtitleFont = null, SubtitleSize? subtitleSize = null, bool? boldSubtitles = null,
+        bool? reuseVideoWindow = null, bool? checkForUpdatesOnStartup = null)
     {
         if (volume is < 0 or > 100 || (theme.HasValue && !Enum.IsDefined(theme.Value)) ||
             (subtitleSize.HasValue && !Enum.IsDefined(subtitleSize.Value))) return false;
         if (volume is null && theme is null && subtitleFont is null && subtitleSize is null &&
-            boldSubtitles is null && reuseVideoWindow is null) return true;
+            boldSubtitles is null && reuseVideoWindow is null && checkForUpdatesOnStartup is null) return true;
         // Read/merge/write under a short file lock so independent instances keep each other's edits.
         return _file.Update(saved =>
         {
@@ -46,7 +48,8 @@ public sealed class PlayerPreferencesStore(string path)
                 SubtitleFont = subtitleFont?.Trim() ?? current.SubtitleFont,
                 SubtitleSize = subtitleSize ?? current.SubtitleSize,
                 BoldSubtitles = boldSubtitles ?? current.BoldSubtitles,
-                ReuseVideoWindow = reuseVideoWindow ?? current.ReuseVideoWindow
+                ReuseVideoWindow = reuseVideoWindow ?? current.ReuseVideoWindow,
+                CheckForUpdatesOnStartup = checkForUpdatesOnStartup ?? current.CheckForUpdatesOnStartup
             };
         });
     }

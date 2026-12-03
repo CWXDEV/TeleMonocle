@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using TeleMonocle.Desktop.Platforms;
 using Xunit;
 
@@ -19,6 +20,36 @@ public sealed class PortableUpdateTests : IDisposable
         var window = new MainWindow();
         Assert.NotNull(window.FindControl<Button>("CheckUpdateButton"));
         Assert.NotNull(window.FindControl<Button>("InstallUpdateButton"));
+        Assert.NotNull(window.FindControl<CheckBox>("CheckForUpdatesOnStartupBox"));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpeningTheWindowChecksForUpdatesOnlyWhenEnabled(bool enabled)
+    {
+        var window = new MainWindow();
+        var calls = 0;
+        var version = new Version(0, 2, 4);
+        var update = new ReleaseUpdate(new Version(0, 2, 5), new Uri(GitHubUpdates.Repository), 10, new byte[32]);
+        window.ConfigureUpdateControls(version, enabled, (installed, _) =>
+        {
+            Assert.True(window.IsVisible);
+            Assert.Equal(version, installed);
+            calls++;
+            return Task.FromResult<ReleaseUpdate?>(update);
+        });
+        try
+        {
+            Assert.Equal(0, calls);
+            window.Show();
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            Assert.Equal(enabled ? 1 : 0, calls);
+            Assert.Equal(enabled, window.FindControl<Button>("SettingsButton")!.Classes.Contains("selected"));
+            var model = Assert.IsType<MainViewModel>(window.DataContext);
+            Assert.Equal(enabled ? "TeleMonocle 0.2.5 is available. Open Settings to update." : "", model.Status);
+        }
+        finally { window.Close(); }
     }
 
     [Fact]
