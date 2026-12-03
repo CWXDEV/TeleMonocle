@@ -63,3 +63,19 @@ jobs:
     uses: ./.github/workflows/release-linux.yml
     with:
       tag: ${{ github.ref_name }}
+
+  publish:
+    needs: [release, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify release assets and publish
+        shell: pwsh
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/Publish-GitHubRelease.ps1 -Tag $env:GITHUB_REF_NAME

@@ -29,7 +29,7 @@ dotnet publish src/TeleMonocle.Desktop -c Release -r win-x64 -p:PublishAot=true 
 
 On Windows, the build generates LibVLC's plugin cache. Keep `plugins.dat` beside the matching plugins. If the build was cross-published, run `TeleMonocle.exe --generate-plugin-cache` on Windows of the matching architecture.
 
-### Draft a GitHub release
+### Publish a GitHub release
 
 Create an annotated `v*` tag on the commit to release. Put the user-facing change summary in the tag message.
 
@@ -38,7 +38,7 @@ git tag -a v0.2.0 -F path/to/release-notes.md
 git push origin v0.2.0
 ```
 
-GitHub Actions builds Windows and Linux x64 Native AOT archives and attaches both to a draft prerelease with the tag message as its release notes. Review the exact runtime payload before publishing the draft. [Release workflow](../.github/workflows/release.yml) · [Linux setup](LINUX-TESTING.md) · [Redistribution checklist](../THIRD-PARTY-NOTICES.md#before-publishing-binaries)
+GitHub Actions builds Windows and Linux x64 Native AOT archives in Release configuration. It publishes the release with the tag message as its notes after both packages pass their smoke tests and the uploaded assets are verified. Tags like `v0.2.4` become regular releases. [Release workflow](../.github/workflows/release.yml) · [Linux setup](LINUX-TESTING.md) · [Redistribution checklist](../THIRD-PARTY-NOTICES.md#before-publishing-binaries)
 
 Use a tag of the form `vMAJOR.MINOR.PATCH` for in-app updates. Windows packaging records the tag version in `telemonocle-package.txt`. The app reads GitHub's public Atom feed, then uses the byte count and SHA-256 in the Windows ZIP's `.update.json` release asset to verify its download. Published prereleases can be offered when they use this tag format and have the matching metadata asset.
 
