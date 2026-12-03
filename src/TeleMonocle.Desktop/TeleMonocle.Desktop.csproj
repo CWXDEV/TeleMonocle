@@ -9,6 +9,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="TeleMonocle.Desktop.Tests" />
     <AvaloniaResource Include="Assets/TeleMonocle.png" />
     <ProjectReference Include="../TeleMonocle.Core/TeleMonocle.Core.csproj" />
     <ProjectReference Include="../TeleMonocle.Media/TeleMonocle.Media.csproj" />

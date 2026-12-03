@@ -66,6 +66,7 @@ public sealed partial class MainWindow : Window
         if (OperatingSystem.IsWindows() && Environment.ProcessPath is { } executable)
             _viewModel.IsRegisteredForOpenWith = new WindowsFileAssociations(Registry.CurrentUser).IsRegistered(executable);
         DataContext = _viewModel;
+        InitializeUpdates();
         _initialized = true;
         WirePlaybackBar();
         WireTrimTimeline();
@@ -111,9 +112,10 @@ public sealed partial class MainWindow : Window
             UpdateCropOutline();
             _openCancellation?.Cancel();
             _exportCancellation?.Cancel();
+            _updateCancellation?.Cancel();
             try
             {
-                await Task.WhenAll(_openTask, _exportTask);
+                await Task.WhenAll(_openTask, _exportTask, _updateTask);
                 // A cancelled older open can outlive a newer request that failed validation.
                 await _openGate.WaitAsync();
                 try

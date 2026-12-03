@@ -1,4 +1,7 @@
-param([Parameter(Mandatory)][string]$Archive)
+param(
+    [Parameter(Mandatory)][string]$Archive,
+    [string]$ExpectedVersion
+)
 
 $ErrorActionPreference = 'Stop'
 $work = [IO.Directory]::CreateTempSubdirectory('TeleMonocle-portable-test-')
@@ -9,6 +12,11 @@ try {
             throw "Missing file in the Windows ZIP: $file"
         }
     }
+    $manifest = Get-Content -LiteralPath (Join-Path $work.FullName 'telemonocle-package.txt')
+    if ($ExpectedVersion -and $manifest[0] -cne $ExpectedVersion) { throw 'The portable package version does not match the release tag.' }
+    $actual = Get-ChildItem -LiteralPath $work.FullName -File -Recurse | Where-Object Name -ne 'telemonocle-package.txt' |
+        ForEach-Object { [IO.Path]::GetRelativePath($work.FullName, $_.FullName).Replace('\', '/') }
+    if (Compare-Object ($manifest | Select-Object -Skip 1) $actual) { throw 'The portable package manifest does not match its contents.' }
 
     $ffmpeg = Join-Path $work.FullName 'tools/ffmpeg.exe'
     $ffprobe = Join-Path $work.FullName 'tools/ffprobe.exe'
@@ -29,7 +37,7 @@ try {
     Write-Output 'Verified a one-second clip using FFmpeg and ffprobe from the extracted Windows ZIP.'
 }
 finally {
-    if ($work.Parent.FullName -eq (Get-Item -LiteralPath ([IO.Path]::GetTempPath())).FullName -and
+    if ($work.Parent.FullName -eq [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath()) -and
         $work.Name.StartsWith('TeleMonocle-portable-test-', [StringComparison]::Ordinal)) {
         Remove-Item -LiteralPath $work.FullName -Recurse
     }

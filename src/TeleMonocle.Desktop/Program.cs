@@ -1,5 +1,6 @@
 using Avalonia;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using TeleMonocle.Desktop.Platforms;
 using Microsoft.Win32;
 
@@ -9,11 +10,28 @@ internal static class Program
 {
     private static bool _lowMemory;
     internal static PlaybackRestartState? RestartPlayback { get; private set; }
+    internal static bool LowMemory => _lowMemory;
+    internal static string UpdateStatus { get; private set; } = "";
     [STAThread]
     public static int Main(string[] args)
     {
         _lowMemory = args.Contains("--low-memory");
         if (_lowMemory) args = args.Where(arg => arg != "--low-memory").ToArray();
+        if (OperatingSystem.IsWindows() && args is ["--apply-portable-update", var applyParent] && int.TryParse(applyParent, out var applyPid))
+            return PortableUpdater.ApplyAndRestart(applyPid, _lowMemory);
+        if (OperatingSystem.IsWindows() && args is ["--finish-portable-update", var work, var finishParent] && int.TryParse(finishParent, out var finishPid))
+        {
+            UpdateStatus = PortableUpdater.Finish(work, finishPid);
+            args = [];
+        }
+        FileStream? appLock = null;
+        if (OperatingSystem.IsWindows() && !RuntimeFeature.IsDynamicCodeSupported && args is not ["--generate-plugin-cache"])
+        {
+            try { appLock = PortablePackage.OpenLock(AppContext.BaseDirectory, FileShare.ReadWrite); }
+            catch (IOException error) when ((error.HResult & 0xFFFF) is 32 or 33) { return 1; }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        }
+        using var releaseLock = appLock;
         if (args is ["--resume-after-restart", var token, var parent] &&
             Guid.TryParseExact(token, "N", out var id) && int.TryParse(parent, out var parentId) &&
             PlaybackRestartState.Take(id) is { } state)

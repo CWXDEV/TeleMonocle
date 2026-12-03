@@ -24,7 +24,9 @@ jobs:
           global-json-file: global.json
       - name: Build and smoke test Windows x64 portable ZIP
         shell: pwsh
-        run: ./scripts/Publish-WindowsPortable.ps1 -ArchiveName TeleMonocle-win-x64-aot.zip
+        run: |
+          $version = if ($env:GITHUB_REF_NAME -cmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { $env:GITHUB_REF_NAME } else { '0.0.0' }
+          ./scripts/Publish-WindowsPortable.ps1 -ArchiveName TeleMonocle-win-x64-aot.zip -ReleaseVersion $version
       - name: Attach ZIP to draft release
         shell: pwsh
         env:

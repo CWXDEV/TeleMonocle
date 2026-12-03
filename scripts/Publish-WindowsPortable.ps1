@@ -1,6 +1,8 @@
 param(
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '../artifacts/portable'),
-    [string]$ArchiveName = 'TeleMonocle-win-x64-dev.zip'
+    [string]$ArchiveName = 'TeleMonocle-win-x64-dev.zip',
+    [ValidatePattern('^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')]
+    [string]$ReleaseVersion = '0.0.0'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -8,6 +10,7 @@ if (-not $IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArc
     throw 'Build the Windows x64 archive from x64 PowerShell on Windows.'
 }
 if ($ArchiveName -notmatch '^[\w.-]+\.zip$') { throw 'ArchiveName must be a simple .zip filename.' }
+$version = $ReleaseVersion.TrimStart('v')
 
 $root = Split-Path -Parent $PSScriptRoot
 $archive = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) $ArchiveName
@@ -20,7 +23,7 @@ try {
     $publish = Join-Path $work.FullName 'publish'
     $stage = Join-Path $work.FullName 'stage'
     $project = Join-Path $root 'src/TeleMonocle.Desktop/TeleMonocle.Desktop.csproj'
-    dotnet publish $project -c Release -r win-x64 -p:PublishAot=true '-p:NuGetLockFilePath=obj/packages.windows.aot.lock.json' -o $publish
+    dotnet publish $project -c Release -r win-x64 -p:PublishAot=true "-p:Version=$version" '-p:NuGetLockFilePath=obj/packages.windows.aot.lock.json' -o $publish
     if ($LASTEXITCODE) { throw 'Native AOT publish failed.' }
 
     $vlc = Join-Path $publish 'libvlc/win-x64'
@@ -62,14 +65,19 @@ This unsigned archive is for local evaluation. See LICENSE, CREDITS.md, and
 THIRD-PARTY-NOTICES.md for terms and the public redistribution checklist.
 '@ | Set-Content -LiteralPath (Join-Path $stage 'Read me.txt') -Encoding utf8
 
+    $files = Get-ChildItem -LiteralPath $stage -File -Recurse | ForEach-Object {
+        [IO.Path]::GetRelativePath($stage, $_.FullName).Replace('\', '/')
+    } | Sort-Object
+    @($version) + $files | Set-Content -LiteralPath (Join-Path $stage 'telemonocle-package.txt') -Encoding utf8
+
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, $stagedArchive, [IO.Compression.CompressionLevel]::Optimal, $false)
-    & (Join-Path $PSScriptRoot 'Test-WindowsPortable.ps1') -Archive $stagedArchive
+    & (Join-Path $PSScriptRoot 'Test-WindowsPortable.ps1') -Archive $stagedArchive -ExpectedVersion $version
     [IO.File]::Move($stagedArchive, $archive)
     Get-FileHash -LiteralPath $archive -Algorithm SHA256
 }
 finally {
     if (Test-Path -LiteralPath $stagedArchive) { Remove-Item -LiteralPath $stagedArchive }
-    if ($work.Parent.FullName -eq (Get-Item -LiteralPath ([IO.Path]::GetTempPath())).FullName -and
+    if ($work.Parent.FullName -eq [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath()) -and
         $work.Name.StartsWith('TeleMonocle-portable-', [StringComparison]::Ordinal)) {
         Remove-Item -LiteralPath $work.FullName -Recurse
     }

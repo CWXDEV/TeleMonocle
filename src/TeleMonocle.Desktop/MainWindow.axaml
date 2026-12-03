@@ -180,6 +180,18 @@
                         <Button Grid.Column="1" Content="Remove from Open with" Classes="quiet" IsVisible="{Binding IsRegisteredForOpenWith}" Click="UnregisterOpenWithClick" />
                       </Grid>
                     </StackPanel>
+                    <StackPanel x:Name="UpdatePanel" IsVisible="False" Spacing="8">
+                      <Border Height="1" Background="{DynamicResource PanelBorderBrush}" />
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock x:Name="UpdateVersion" VerticalAlignment="Center" Classes="muted" />
+                        <Button x:Name="CheckUpdateButton" Grid.Column="1" Content="Check for updates" Classes="quiet" Click="CheckUpdateClick" />
+                      </Grid>
+                      <TextBlock x:Name="UpdateMessage" TextWrapping="Wrap" Classes="muted" />
+                      <StackPanel x:Name="UpdateActions" IsVisible="False" Orientation="Horizontal" Spacing="6">
+                        <Button x:Name="InstallUpdateButton" Content="Update and restart" Classes="quiet" Click="InstallUpdateClick" />
+                        <Button Content="Release notes" Classes="quiet" Click="OpenUpdateReleaseClick" />
+                      </StackPanel>
+                    </StackPanel>
                   </StackPanel>
                 </Flyout>
               </Button.Flyout>

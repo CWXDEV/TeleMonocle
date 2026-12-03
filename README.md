@@ -36,6 +36,10 @@ Choose **Open…** or drag files onto the window. The picker accepts multiple fi
 
 On Windows, extract the whole portable ZIP before running `TeleMonocle.exe`. Build an unsigned development ZIP from source with the portable packaging script. [Windows build instructions](docs/DEVELOPMENT.md#build-for-windows)
 
+### Update on Windows
+
+In a versioned Windows x64 portable release, choose **Settings → Check for updates**. If a newer release is available, choose **Update and restart** to download and verify it, then replace the packaged files. Your media and settings stay where they are. Close any other TeleMonocle windows before applying an update. Older builds without **Check for updates** need one manual download from the release page. [GitHub releases](https://github.com/CWXDEV/TeleMonocle/releases)
+
 ### Open with on Windows
 
 In **Settings**, choose **Add to Open with** for your Windows account. Select the media in Explorer, then choose **Open with → TeleMonocle** when Windows offers the command. Files delivered together appear in one queue. Separate Explorer invocations open separate windows.
