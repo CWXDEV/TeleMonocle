@@ -94,6 +94,22 @@ public sealed class PlayerPreferencesTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void WindowReuseIsOffByDefaultAndSavedImmediatelyWhenEnabled()
+    {
+        var model = new MainViewModel();
+        var window = CreateWindow(model);
+        try
+        {
+            Assert.False(model.ReuseVideoWindow);
+            model.Volume = 23;
+            model.ReuseVideoWindow = true;
+            Assert.True(Store.Load().ReuseVideoWindow);
+            Assert.Equal(75, Store.Load().Volume);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void SystemThemeUsesThePlatformPreference()
     {
         var model = new MainViewModel();

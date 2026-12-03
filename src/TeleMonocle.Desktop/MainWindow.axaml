@@ -179,6 +179,8 @@
                         <Button Grid.Column="1" Content="Add to Open with" Classes="quiet" IsVisible="{Binding !IsRegisteredForOpenWith}" Click="RegisterOpenWithClick" />
                         <Button Grid.Column="1" Content="Remove from Open with" Classes="quiet" IsVisible="{Binding IsRegisteredForOpenWith}" Click="UnregisterOpenWithClick" />
                       </Grid>
+                      <CheckBox Content="Reuse window for new videos" IsChecked="{Binding ReuseVideoWindow, Mode=TwoWay}"
+                                ToolTip.Tip="Replace the current queue item when opening a single video" />
                     </StackPanel>
                     <StackPanel x:Name="UpdatePanel" IsVisible="False" Spacing="8">
                       <Border Height="1" Background="{DynamicResource PanelBorderBrush}" />

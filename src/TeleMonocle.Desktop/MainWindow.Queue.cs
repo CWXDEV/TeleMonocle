@@ -44,7 +44,7 @@ public sealed partial class MainWindow
                 yield return new MediaQueueEntry(path, kind);
     }
 
-    private async Task OpenSelectionAsync(IEnumerable<string> paths)
+    private async Task OpenSelectionAsync(IEnumerable<string> paths, bool reuseWindow = false)
     {
         var entries = GetQueueEntries(paths).ToArray();
         if (entries.Length == 0)
@@ -52,7 +52,17 @@ public sealed partial class MainWindow
             _viewModel.Status = "The selection contains no supported local media files.";
             return;
         }
-        await RequestOpenAsync(entries[0].Path, queueIndex: 0, replacementQueue: entries);
+        var (queue, index) = QueueForOpenSelection(entries, reuseWindow || _viewModel.ReuseVideoWindow);
+        await RequestOpenAsync(queue[index].Path, index, queue);
+    }
+
+    internal (MediaQueueEntry[] Queue, int Index) QueueForOpenSelection(MediaQueueEntry[] entries, bool reuseWindow)
+    {
+        if (!reuseWindow || entries is not [{ Kind: MediaKind.Video } video] ||
+            _queueIndex < 0 || _queueIndex >= _viewModel.Queue.Count) return (entries, 0);
+        var queue = _viewModel.Queue.ToArray();
+        queue[_queueIndex] = video;
+        return (queue, _queueIndex);
     }
 
     private async Task AppendQueueAsync(IEnumerable<string> paths)

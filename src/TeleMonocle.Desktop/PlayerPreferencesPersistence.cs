@@ -23,6 +23,7 @@ public sealed class PlayerPreferencesPersistence
         model.SubtitleFont = _saved.SubtitleFont;
         model.SubtitleSizeIndex = (int)_saved.SubtitleSize;
         model.BoldSubtitles = _saved.BoldSubtitles;
+        model.ReuseVideoWindow = _saved.ReuseVideoWindow;
         ApplyTheme();
         model.PropertyChanged += Changed;
         window.Closed += Closed;
@@ -30,9 +31,22 @@ public sealed class PlayerPreferencesPersistence
 
     public static PlayerPreferencesPersistence Attach(Window window, MainViewModel model, PlayerPreferencesStore store) => new(window, model, store);
 
+    internal static PlayerPreferencesStore CurrentUserStore() => new(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MediaViewer", "preferences.json"));
+
     private void Changed(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.ThemeIndex)) ApplyTheme();
+        if (e.PropertyName == nameof(MainViewModel.ReuseVideoWindow) && _model.ReuseVideoWindow != _saved.ReuseVideoWindow)
+        {
+            if (_store.Update(reuseVideoWindow: _model.ReuseVideoWindow))
+                _saved = _saved with { ReuseVideoWindow = _model.ReuseVideoWindow };
+            else
+            {
+                _model.ReuseVideoWindow = _saved.ReuseVideoWindow;
+                _model.Status = "Could not save the video window setting.";
+            }
+        }
     }
 
     private void ApplyTheme() => _window.RequestedThemeVariant = (ThemePreference)_model.ThemeIndex switch
@@ -48,7 +62,8 @@ public sealed class PlayerPreferencesPersistence
         {
             SubtitleFont = _model.SubtitleFont,
             SubtitleSize = (SubtitleSize)_model.SubtitleSizeIndex,
-            BoldSubtitles = _model.BoldSubtitles
+            BoldSubtitles = _model.BoldSubtitles,
+            ReuseVideoWindow = _model.ReuseVideoWindow
         }.Normalize();
         if (!_store.Update(current.Volume != _saved.Volume ? current.Volume : null,
             current.Theme != _saved.Theme ? current.Theme : null,

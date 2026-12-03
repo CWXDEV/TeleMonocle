@@ -46,6 +46,8 @@ In **Settings**, choose **Add to Open with** for your Windows account. Select th
 
 The arrows beside the file count and **Alt+Left** or **Alt+Right** move through the queue. Explorer's plain **Open** follows the Windows default for the file type. Register again if you move the executable or upgrade from a Media Viewer development build.
 
+Turn on **Settings → Reuse window for new videos** to open a single video in a running TeleMonocle window and replace its current queue item. The rest of the queue stays in place.
+
 ### Trim or crop a video
 
 Choose **Edit** in the playback controls. Drag the start and end handles on the timeline to select the part to keep. Choose **Save copy** to export the highlighted range.

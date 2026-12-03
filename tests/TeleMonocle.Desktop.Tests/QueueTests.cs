@@ -87,6 +87,41 @@ public sealed class QueueTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task ReusingTheWindowReplacesOnlyTheCurrentQueueItem()
+    {
+        var directory = Directory.CreateTempSubdirectory("TeleMonocle.QueueReuse.");
+        var first = Path.Combine(directory.FullName, "first.png");
+        var current = Path.Combine(directory.FullName, "current.png");
+        var video = Path.Combine(directory.FullName, "new clip.mp4");
+        var last = Path.Combine(directory.FullName, "last.png");
+        using var bitmap = new SKBitmap(16, 16);
+        using var encoded = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        foreach (var path in new[] { first, current, last }) File.WriteAllBytes(path, encoded.ToArray());
+
+        var window = new MainWindow(null, initialSelection: [first, current, last]);
+        try
+        {
+            window.Show();
+            var model = Assert.IsType<MainViewModel>(window.DataContext);
+            await WaitForImageAsync(model, "first.png");
+            window.FindControl<ListBox>("MediaQueueList")!.SelectedIndex = 1;
+            window.FindControl<Button>("OpenSelectedButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitForImageAsync(model, "current.png");
+
+            var selection = new MediaQueueEntry[] { new(video, MediaKind.Video) };
+            var (queue, index) = window.QueueForOpenSelection(selection, reuseWindow: true);
+            Assert.Equal(["first.png", "new clip.mp4", "last.png"], queue.Select(item => item.Name));
+            Assert.Equal(1, index);
+            Assert.Equal((selection, 0), window.QueueForOpenSelection(selection, reuseWindow: false));
+        }
+        finally
+        {
+            window.Close();
+            directory.Delete(recursive: true);
+        }
+    }
+
     private static async Task WaitForImageAsync(MainViewModel model, string name)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));

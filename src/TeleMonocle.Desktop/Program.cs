@@ -83,6 +83,9 @@ internal static class Program
                 return 1;
             }
         }
+        if (OperatingSystem.IsWindows() && VideoOpenRequests.SingleVideoPath(args) is { } video &&
+            PlayerPreferencesPersistence.CurrentUserStore().Load().ReuseVideoWindow &&
+            VideoOpenRequests.SendAsync(VideoOpenRequests.PipeName(), video).GetAwaiter().GetResult()) return 0;
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

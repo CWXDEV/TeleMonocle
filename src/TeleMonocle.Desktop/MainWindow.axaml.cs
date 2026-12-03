@@ -61,8 +61,7 @@ public sealed partial class MainWindow : Window
             WindowDecorations = WindowDecorations.BorderOnly;
             WindowButtons.IsVisible = true;
         }
-        var preferencesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MediaViewer", "preferences.json");
-        _preferences = PlayerPreferencesPersistence.Attach(this, _viewModel, new PlayerPreferencesStore(preferencesPath));
+        _preferences = PlayerPreferencesPersistence.Attach(this, _viewModel, PlayerPreferencesPersistence.CurrentUserStore());
         if (OperatingSystem.IsWindows() && Environment.ProcessPath is { } executable)
             _viewModel.IsRegisteredForOpenWith = new WindowsFileAssociations(Registry.CurrentUser).IsRegistered(executable);
         DataContext = _viewModel;
@@ -71,6 +70,7 @@ public sealed partial class MainWindow : Window
         WirePlaybackBar();
         WireTrimTimeline();
         WireCropOutline();
+        WireVideoOpenRequests();
         _playbackTimer.Tick += (_, _) => UpdatePlayback();
         _seekTimer.Tick += (_, _) =>
         {
@@ -108,6 +108,7 @@ public sealed partial class MainWindow : Window
             e.Cancel = true;
             if (_closing) return;
             _closing = true;
+            StopVideoOpenRequests();
             SyncVideoControlsPopup();
             UpdateCropOutline();
             _openCancellation?.Cancel();

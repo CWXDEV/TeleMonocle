@@ -42,6 +42,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _subtitleFont = "";
     [ObservableProperty] private int _subtitleSizeIndex;
     [ObservableProperty] private bool _boldSubtitles;
+    [ObservableProperty] private bool _reuseVideoWindow;
     [ObservableProperty] private bool _isRegisteredForOpenWith;
     public string PlayLabel => IsPlaying ? "Pause" : "Play";
     public bool IsEditingVideo => IsVideo && ShowTrimTools;
