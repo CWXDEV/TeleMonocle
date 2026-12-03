@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - name: Build Windows x64 portable ZIP
+      - name: Build and smoke test Windows x64 portable ZIP
         shell: pwsh
         run: ./scripts/Publish-WindowsPortable.ps1 -ArchiveName TeleMonocle-win-x64-aot.zip
       - name: Attach ZIP to draft release

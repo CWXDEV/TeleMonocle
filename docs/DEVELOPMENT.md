@@ -18,7 +18,7 @@ Run these commands from the repository root in x64 PowerShell 7. Native AOT requ
 ./scripts/Publish-WindowsPortable.ps1 -ArchiveName TeleMonocle-win-x64-local.zip
 ```
 
-The script creates an unsigned local-evaluation ZIP under `artifacts/portable`. Extract the entire ZIP and launch `TeleMonocle.exe`. The ZIP contains the x64 LibVLC runtime and the project's notices. FFmpeg and ffprobe are supplied separately.
+The script creates an unsigned local-evaluation ZIP under `artifacts/portable`. Extract the entire ZIP and launch `TeleMonocle.exe`. The ZIP includes the x64 LibVLC runtime, FFmpeg and ffprobe, and dependency notices. The script smoke-tests the extracted ZIP before making it available. Windows CI and the tagged release workflow use the same script.
 
 To publish to a folder for local testing:
 
@@ -52,13 +52,13 @@ Use the same script with `-Remove` to remove the shortcut.
 
 ## FFmpeg for trimming
 
-On Windows, install FFmpeg and ffprobe for local development:
+For Windows source builds, install FFmpeg and ffprobe for local development:
 
 ```powershell
 ./scripts/Install-MediaTools.ps1
 ```
 
-The script verifies the provider's SHA-256 and retains its licence and provenance under `.tools/ffmpeg`. On Linux or macOS, use the system package manager. The app checks `TELEMONOCLE_FFMPEG_DIR`, its own `tools` directory, and PATH for both programs.
+The script verifies the pinned SHA-256 for the default build and retains its licence and provenance under `.tools/ffmpeg`. The Windows ZIP puts both programs in `tools` beside the executable. On Linux or macOS, use the system package manager. The app also checks `TELEMONOCLE_FFMPEG_DIR` and PATH for both programs.
 
 ## Performance checks
 

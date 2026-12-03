@@ -18,11 +18,11 @@ TeleMonocle's original code and artwork use the [MIT license](LICENSE). The comp
 | MicroCom.Runtime | 0.11.6 | MIT. [Source](https://github.com/kekekeks/MicroCom/tree/76785efcafd91b5902fd19dd11145f6dd655b7b4) · [License](LICENSES/MicroCom-LICENSE.txt) |
 | Tmds.DBus.Protocol | 0.94.1 | MIT. [Source](https://github.com/tmds/Tmds.DBus/tree/b4a7fed0b878f74cb54f7cca84d2889af4e596ba) · [License](LICENSES/Tmds.DBus-LICENSE.txt) |
 
-## Build, test, and optional tools
+## Build, test, and media tools
 
 - Avalonia.BuildServices 11.3.2 uses MIT. Avalonia.Headless.XUnit uses the Avalonia license above. [BuildServices source](https://github.com/AvaloniaUI/Avalonia.BuildServices/tree/777f975b0a0cecf0311273711d56697212c558c0) · [BuildServices license](LICENSES/Avalonia.BuildServices-LICENSE.txt)
 - The test suite uses xUnit.net under Apache-2.0 and Microsoft.NET.Test.Sdk under MIT. [xUnit.net](https://github.com/xunit/xunit) · [Microsoft VSTest](https://github.com/microsoft/vstest)
-- FFmpeg and ffprobe run as external tools for trimming. The optional Windows installer script fetches Gyan's 9.0.2 essentials build, which includes libx264 and supplies the GPL v3 text. It retains the provider's license and records the archive URL, version, and SHA-256 under `.tools/ffmpeg`. The portable viewer ZIP excludes these tools. [Gyan builds](https://www.gyan.dev/ffmpeg/builds/) · [Supplied Gyan license](LICENSES/FFmpeg-Gyan-LICENSE.txt) · [FFmpeg licensing](https://ffmpeg.org/legal.html)
+- FFmpeg and ffprobe run as external tools for trimming and cropping. The Windows portable ZIP bundles Gyan's static 9.0.2 essentials build, which includes libx264, libvpx and libopus. `LICENSES/FFmpeg` in the ZIP contains the provider's GPL v3 license, build configuration and source reference, archive URL, and pinned SHA-256. [Gyan builds](https://www.gyan.dev/ffmpeg/builds/) · [FFmpeg source for this build](https://github.com/FFmpeg/FFmpeg/commit/946fcce07b) · [FFmpeg licensing](https://ffmpeg.org/legal.html)
 
 ## Before publishing binaries
 
@@ -30,4 +30,4 @@ GitHub source publication can use this repository's MIT license and notices. The
 
 - Match the shipped native LibVLC libraries and plugins to their exact corresponding source, build inputs, and required notices. The VLC release source link above identifies the upstream release family. Verify it against the binaries and include the corresponding materials required by the applicable terms. [VideoLAN redistribution guidance](https://www.videolan.org/legal.html)
 - Native AOT compiles managed dependencies, including LGPL-covered LibVLCSharp, into the application executable. Verify an LGPL-compliant way to let recipients replace or relink the LGPL components before distributing that build. A regular .NET publish keeps the managed DLLs separate and is another packaging option to evaluate. [LGPL 2.1, section 6](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html#SEC6)
-- Keep FFmpeg and ffprobe as separate user-installed tools. If a later download includes them, audit that specific build and its corresponding source and notices. [FFmpeg licensing](https://ffmpeg.org/legal.html)
+- Make the corresponding source for the packaged FFmpeg build and its linked libraries available with the public binary release. The bundled build notice records the FFmpeg revision, configuration, and linked library versions. [FFmpeg licensing](https://ffmpeg.org/legal.html)

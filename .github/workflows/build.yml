@@ -25,3 +25,7 @@ jobs:
       - run: dotnet restore TeleMonocle.slnx --locked-mode
       - run: dotnet build TeleMonocle.slnx -c Release --no-restore
       - run: dotnet test TeleMonocle.slnx -c Release --no-build
+      - name: Build and smoke test Windows portable ZIP
+        if: runner.os == 'Windows' && github.ref_type != 'tag'
+        shell: pwsh
+        run: ./scripts/Publish-WindowsPortable.ps1

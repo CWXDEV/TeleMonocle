@@ -39,23 +39,31 @@ try {
         Copy-Item -LiteralPath (Join-Path $root $document) -Destination $stage
     }
     Copy-Item -LiteralPath (Join-Path $root 'LICENSES') -Destination $stage -Recurse
+    $ffmpeg = Join-Path $work.FullName 'ffmpeg'
+    & (Join-Path $PSScriptRoot 'Install-MediaTools.ps1') -Destination $ffmpeg
+    Copy-Item -LiteralPath (Join-Path $ffmpeg 'bin') -Destination (Join-Path $stage 'tools') -Recurse
+    $ffmpegNotices = New-Item -ItemType Directory -Path (Join-Path $stage 'LICENSES/FFmpeg')
+    foreach ($document in 'LICENSE', 'README.txt', 'provenance.json') {
+        Copy-Item -LiteralPath (Join-Path $ffmpeg $document) -Destination $ffmpegNotices.FullName
+    }
     @'
 TeleMonocle for Windows x64 (development build)
 
 Extract the entire ZIP and open TeleMonocle.exe. Keep the DLLs and
-libvlc folder beside the executable. No .NET SDK or runtime install is needed.
+the libvlc and tools folders beside the executable. No .NET SDK or runtime
+install is needed.
 Use Ctrl+O to open a file. For a smaller memory footprint, run the executable
 with --low-memory. The default uses GPU rendering for the UI.
 
-Trimming requires FFmpeg and ffprobe supplied separately. Put both in a tools
-folder beside the executable, add them to PATH, or set TELEMONOCLE_FFMPEG_DIR
-to their directory. Refer to THIRD-PARTY-NOTICES.md for dependency provenance.
+The tools folder contains FFmpeg and ffprobe for trimming and cropping.
+See LICENSES/FFmpeg for the build information and license.
 
 This unsigned archive is for local evaluation. See LICENSE, CREDITS.md, and
 THIRD-PARTY-NOTICES.md for terms and the public redistribution checklist.
 '@ | Set-Content -LiteralPath (Join-Path $stage 'Read me.txt') -Encoding utf8
 
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, $stagedArchive, [IO.Compression.CompressionLevel]::Optimal, $false)
+    & (Join-Path $PSScriptRoot 'Test-WindowsPortable.ps1') -Archive $stagedArchive
     [IO.File]::Move($stagedArchive, $archive)
     Get-FileHash -LiteralPath $archive -Algorithm SHA256
 }

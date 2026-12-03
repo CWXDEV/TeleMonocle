@@ -1,23 +1,45 @@
-param([string]$Version = '9.0.2')
+param(
+    [string]$Version = '9.0.2',
+    [string]$Destination = (Join-Path $PSScriptRoot '../.tools/ffmpeg')
+)
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'On macOS/Linux, install ffmpeg and ffprobe with your package manager, or set TELEMONOCLE_FFMPEG_DIR.' }
 if ($Version -notmatch '^\d+\.\d+(\.\d+)?$') { throw 'Invalid FFmpeg version.' }
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $toolsRoot = Join-Path $repoRoot '.tools'
-$archiveName = "ffmpeg-$Version-essentials_build.zip"
-$archive = Join-Path $toolsRoot $archiveName
-$uri = "https://www.gyan.dev/ffmpeg/builds/packages/$archiveName"
-New-Item -ItemType Directory -Path $toolsRoot -Force | Out-Null
-Invoke-WebRequest "$uri.sha256" -OutFile "$archive.sha256"
-$expected = ((Get-Content -LiteralPath "$archive.sha256" -Raw).Trim() -split '\s+')[0]
+$buildName = "ffmpeg-$Version-essentials_build"
+$archive = Join-Path $toolsRoot "$buildName.zip"
+$uri = "https://www.gyan.dev/ffmpeg/builds/packages/$buildName.zip"
+$expected = if ($Version -eq '9.0.2') {
+    '60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba'
+} else {
+    ((Invoke-WebRequest "$uri.sha256").Content.Trim() -split '\s+')[0]
+}
 if ($expected -notmatch '^[a-fA-F0-9]{64}$') { throw 'The provider did not return a valid SHA-256 checksum.' }
-if (-not (Test-Path -LiteralPath $archive)) { Invoke-WebRequest $uri -OutFile $archive }
+New-Item -ItemType Directory -Path $toolsRoot -Force | Out-Null
+if (-not (Test-Path -LiteralPath $archive)) {
+    $download = "$archive.$([Guid]::NewGuid().ToString('N')).tmp"
+    try {
+        Invoke-WebRequest $uri -OutFile $download
+        if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne $expected) { throw "Checksum mismatch: $uri" }
+        try { [IO.File]::Move($download, $archive) }
+        catch [IO.IOException] { if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) { throw } }
+    }
+    finally {
+        if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download }
+    }
+}
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw "Checksum mismatch: $archive" }
-$extracted = Join-Path $toolsRoot "ffmpeg-$Version-essentials_build"
-if (-not (Test-Path -LiteralPath $extracted)) { Expand-Archive -LiteralPath $archive -DestinationPath $toolsRoot }
-$destination = Join-Path $toolsRoot 'ffmpeg'
 New-Item -ItemType Directory -Path (Join-Path $destination 'bin') -Force | Out-Null
-Copy-Item -LiteralPath (Join-Path $extracted 'bin/ffmpeg.exe'), (Join-Path $extracted 'bin/ffprobe.exe') -Destination (Join-Path $destination 'bin') -Force
-Copy-Item -Path (Join-Path $extracted 'LICENSE*'), (Join-Path $extracted 'README*') -Destination $destination -Force
+$zip = [IO.Compression.ZipFile]::OpenRead($archive)
+try {
+    foreach ($file in 'bin/ffmpeg.exe', 'bin/ffprobe.exe', 'LICENSE', 'README.txt') {
+        $entry = $zip.GetEntry("$buildName/$file")
+        if ($null -eq $entry) { throw "Missing FFmpeg archive member: $file" }
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $destination $file), $true)
+    }
+}
+finally { $zip.Dispose() }
 @{ version = $Version; url = $uri; sha256 = $expected } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $destination 'provenance.json')
 & (Join-Path $destination 'bin/ffmpeg.exe') -version | Select-Object -First 1
+if ($LASTEXITCODE) { throw 'FFmpeg failed to run.' }

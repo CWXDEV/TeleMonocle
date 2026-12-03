@@ -44,14 +44,14 @@ The arrows beside the file count and **Alt+Left** or **Alt+Right** move through 
 
 ### Trim or crop a video
 
-Install FFmpeg and ffprobe, then choose **Edit** in the playback controls. Drag the start and end handles on the timeline to select the part to keep. Choose **Save copy** to export the highlighted range.
+Choose **Edit** in the playback controls. Drag the start and end handles on the timeline to select the part to keep. Choose **Save copy** to export the highlighted range.
 
 Enable **Crop video** and drag inside the box to move it. Drag an edge or corner to resize it. **Save copy** keeps the area inside the box using **Accurate export**.
 
 - **Fast copy** retains the streams and may cut at nearby keyframes.
 - **Accurate export** re-encodes to MP4 or WebM with one audio track. It omits extra tracks, subtitles, and metadata and rejects detected HDR.
 
-The Windows tools script installs a verified FFmpeg build for local use. On Linux or macOS, use your package manager. [Tool setup](docs/DEVELOPMENT.md#ffmpeg-for-trimming)
+The Windows portable ZIP includes FFmpeg and ffprobe. For a Windows source build, use the tools script. On Linux or macOS, install FFmpeg and ffprobe with your package manager. [Tool setup](docs/DEVELOPMENT.md#ffmpeg-for-trimming)
 
 ## Development
 
