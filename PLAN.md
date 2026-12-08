@@ -130,12 +130,12 @@ Run build and core tests on Windows, macOS, and Linux from the outset. Add nativ
 
 Select minimum OS versions from the intersection of .NET 11, Avalonia, and the chosen media binaries, then publish a tested OS and architecture matrix. Use unsigned Windows builds and platform-specific assets. Before publishing binary downloads, verify the third-party notices, corresponding source, and relinking requirements for the exact package. Linux packaging requires native dependency checks.
 
-### Windows installer and uninstall
+### Later work — Windows installer and uninstall
 
 - Package the Windows x64 Native AOT build with Inno Setup. Install for the current user without administrator rights and provide an uninstall entry in Windows Installed apps. Continue offering the portable ZIP.
-- Offer registration for **Open with** and the **Send to → Play in TeleMonocle** shortcut as optional setup choices. Use the existing registration and cleanup commands.
-- Before removing the installed files, unregister any Open with entries and remove any Send to shortcut owned by that installation. Offer a separate checkbox to delete saved preferences and window placement. Preserve user media, Windows default-app choices, and registrations that belong to another copy of TeleMonocle.
-- Verify install, upgrade, and uninstall on a clean Windows account. Check Explorer integration when selected, confirm that uninstall removes the installed payload and its shell entries, and verify both choices for saved settings.
+- Create a Start menu shortcut for the installed copy while preserving any shortcut that points to a portable copy. Offer registration for **Open with** and the **Send to → Play in TeleMonocle** shortcut as optional setup choices. Use the existing Explorer registration and cleanup commands.
+- Before removing the installed files, remove the Start menu shortcut, Open with entries, and Send to shortcut owned by that installation. Offer a separate checkbox to delete saved preferences and window placement. Preserve user media, Windows default-app choices, and registrations that belong to another copy of TeleMonocle.
+- Verify install, upgrade, and uninstall on a clean Windows account. Launch the installed app from Start, check Explorer integration when selected, confirm that uninstall removes the installed payload and its shell entries, and verify both choices for saved settings.
 
 ## 8. First implementation slice
 

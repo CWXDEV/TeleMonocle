@@ -36,6 +36,8 @@ Choose **Open…** or drag files onto the window. The picker accepts multiple fi
 
 On Windows, extract the whole portable ZIP before running `TeleMonocle.exe`. Build an unsigned development ZIP from source with the portable packaging script. [Windows build instructions](docs/DEVELOPMENT.md#build-for-windows)
 
+Choose **Settings → Add to Start menu** to list TeleMonocle under **All apps** for your Windows account. If you move the portable folder, choose **Add to Start menu** again from its new location.
+
 ### Update on Windows
 
 In a versioned Windows x64 portable release, choose **Settings → Check for updates**. Enable **Check for updates on startup** to check in the background each time TeleMonocle opens. If a newer release is available, choose **Update and restart** to download and verify it, then replace the packaged files. Your media and settings stay where they are. Close any other TeleMonocle windows before applying an update. Older builds without **Check for updates** need one manual download from the release page. [GitHub releases](https://github.com/CWXDEV/TeleMonocle/releases)

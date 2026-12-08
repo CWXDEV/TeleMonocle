@@ -14,6 +14,7 @@ using TeleMonocle.Media;
 using TeleMonocle.Desktop.Platforms;
 using Microsoft.Win32;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace TeleMonocle.Desktop;
 
@@ -508,6 +509,20 @@ public sealed partial class MainWindow : Window
 
     private void RegisterOpenWithClick(object? sender, RoutedEventArgs e) => UpdateOpenWith(remove: false);
     private void UnregisterOpenWithClick(object? sender, RoutedEventArgs e) => UpdateOpenWith(remove: true);
+
+    private void AddToStartMenuClick(object? sender, RoutedEventArgs e)
+    {
+        if (!OperatingSystem.IsWindows() || Environment.ProcessPath is not { } executable) return;
+        try
+        {
+            WindowsStartMenu.AddShortcut(executable);
+            _viewModel.Status = "Added TeleMonocle to the Start menu.";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or COMException)
+        {
+            _viewModel.Status = "Could not add TeleMonocle to the Start menu. " + error.Message;
+        }
+    }
 
     private void UpdateOpenWith(bool remove)
     {
