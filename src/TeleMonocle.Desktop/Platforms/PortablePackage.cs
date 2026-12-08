@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -7,8 +8,13 @@ internal sealed record PortablePackage(Version Version, HashSet<string> Files)
 {
     internal const string Manifest = "telemonocle-package.txt";
     internal const string Executable = "TeleMonocle.exe";
-    private static readonly string[] Required = [Executable, "libvlc/win-x64/libvlc.dll", "libvlc/win-x64/plugins/plugins.dat",
+    private const string VlcPluginCache = "libvlc/win-x64/plugins/plugins.dat";
+    private static readonly string[] Required = [Executable, "libvlc/win-x64/libvlc.dll", VlcPluginCache,
         "tools/ffmpeg.exe", "tools/ffprobe.exe"];
+
+    internal static bool HasBundledVlcCache(string root) =>
+        OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64 &&
+        File.Exists(Path.Combine(root, Manifest)) && File.Exists(Path.Combine(root, VlcPluginCache));
 
     internal static Version? InstalledVersion(string root)
     {

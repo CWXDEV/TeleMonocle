@@ -201,7 +201,8 @@ public sealed partial class MainWindow : Window
                 var session = await Task.Run(() =>
                 {
                     // LibVLC engine recreation leaks Windows handles; keep it until the window closes.
-                    _playbackEngine ??= new NativePlaybackEngine(subtitleFont, subtitleSize, boldSubtitles);
+                    _playbackEngine ??= new NativePlaybackEngine(subtitleFont, subtitleSize, boldSubtitles,
+                        PortablePackage.HasBundledVlcCache(AppContext.BaseDirectory));
                     return _playbackEngine.CreateSession();
                 }, token);
                 if (token.IsCancellationRequested) { await session.DisposeAsync(); token.ThrowIfCancellationRequested(); }

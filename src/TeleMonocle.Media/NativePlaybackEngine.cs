@@ -8,7 +8,8 @@ public sealed class NativePlaybackEngine : IAsyncDisposable
     private readonly LibVLC _engine;
     private bool _disposed;
 
-    public NativePlaybackEngine(string? subtitleFont = null, SubtitleSize subtitleSize = SubtitleSize.Default, bool boldSubtitles = false)
+    public NativePlaybackEngine(string? subtitleFont = null, SubtitleSize subtitleSize = SubtitleSize.Default, bool boldSubtitles = false,
+        bool preferBundledPluginCache = false)
     {
         StartupDiagnostics.Write("Native engine initialization started");
         LibVLCSharp.Shared.Core.Initialize();
@@ -26,10 +27,34 @@ public sealed class NativePlaybackEngine : IAsyncDisposable
             _ => null
         };
         if (relativeSize is not null) options.Add(relativeSize);
-        _engine = new LibVLC(StartupDiagnostics.Enabled, options.ToArray());
+        _engine = CreateEngine(options, preferBundledPluginCache);
         if (StartupDiagnostics.Enabled)
             _engine.Log += (_, e) => StartupDiagnostics.Write($"VLC {e.Level} {e.Module}: {e.Message}");
         StartupDiagnostics.Write("Native engine initialization completed");
+    }
+
+    private static LibVLC CreateEngine(List<string> options, bool preferBundledPluginCache)
+    {
+        if (preferBundledPluginCache && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("VLC_PLUGIN_PATH")))
+        {
+            try
+            {
+                // ZIP extraction can shift DLL timestamps. The portable package ships the cache and DLLs together.
+                var cached = new LibVLC(StartupDiagnostics.Enabled, [.. options, "--no-plugins-scan"]);
+                if (cached.AudioOutputs.Any(output => output.Name == "directsound"))
+                {
+                    StartupDiagnostics.Write("Using bundled VLC plugin cache");
+                    return cached;
+                }
+                cached.Dispose();
+            }
+            catch (VLCException exception)
+            {
+                StartupDiagnostics.Write("Could not initialize VLC from the bundled plugin cache: " + exception.Message);
+            }
+            StartupDiagnostics.Write("Bundled VLC plugin cache unavailable, scanning plugins");
+        }
+        return new LibVLC(StartupDiagnostics.Enabled, options.ToArray());
     }
 
     public static void GeneratePluginCache()
