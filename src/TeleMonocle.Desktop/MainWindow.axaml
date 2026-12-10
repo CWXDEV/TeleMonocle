@@ -149,7 +149,9 @@
                     </Grid>
                     <Grid ColumnDefinitions="*,94,48">
                       <TextBlock Text="Volume" VerticalAlignment="Center" />
-                      <Slider Grid.Column="1" Value="{Binding Volume}" Minimum="0" Maximum="100" AutomationProperties.Name="Saved volume" VerticalAlignment="Center" />
+                      <Slider x:Name="SettingsVolumeSlider" Grid.Column="1" Value="{Binding Volume}" Minimum="0"
+                              Maximum="{x:Static local:MainViewModel.MaximumVolume}"
+                              AutomationProperties.Name="Saved volume" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="2" Text="{Binding Volume, StringFormat='{}{0:0}%'}" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="muted" />
                     </Grid>
                     <Border Height="1" Background="{DynamicResource PanelBorderBrush}" />
@@ -331,7 +333,9 @@
               <ComboBoxItem Content="0.5×" /><ComboBoxItem Content="0.75×" /><ComboBoxItem Content="1×" /><ComboBoxItem Content="1.5×" /><ComboBoxItem Content="2×" />
             </ComboBox>
             <Path Classes="icon" Data="M 0,5 H 3 L 7,1 V 13 L 3,9 H 0 Z M 10,4 Q 13,7 10,10 M 12,2 Q 17,7 12,12" />
-            <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="{Binding Volume}" Width="70" ValueChanged="VolumeChanged" AutomationProperties.Name="Volume" VerticalAlignment="Center" />
+            <Slider x:Name="VolumeSlider" Minimum="0" Maximum="{x:Static local:MainViewModel.MaximumVolume}"
+                    Value="{Binding Volume}" Width="70" ValueChanged="VolumeChanged" AutomationProperties.Name="Volume"
+                    ToolTip.Tip="{Binding Volume, StringFormat='{}{0:0}%'}" VerticalAlignment="Center" />
             <ToggleButton Content="Edit" IsChecked="{Binding ShowTrimTools, Mode=TwoWay}" IsVisible="{Binding IsVideo}" IsEnabled="{Binding !IsExporting}" VerticalAlignment="Center" ToolTip.Tip="Show or hide trim and crop controls" />
           </StackPanel>
           <Border Grid.Row="1" Grid.ColumnSpan="4" IsVisible="{Binding IsEditingVideo}" Margin="0,4,0,0" Padding="0,5,0,1"

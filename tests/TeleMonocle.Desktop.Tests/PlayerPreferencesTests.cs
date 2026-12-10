@@ -12,6 +12,22 @@ public sealed class PlayerPreferencesTests : IDisposable
     private PlayerPreferencesStore Store => new(Path.Combine(_directory, "preferences.json"));
 
     [AvaloniaFact]
+    public void BothVolumeSlidersSupportTheFullRange()
+    {
+        var window = new MainWindow();
+        try
+        {
+            foreach (var name in new[] { "SettingsVolumeSlider", "VolumeSlider" })
+            {
+                var slider = Assert.IsType<Slider>(window.FindControl<Slider>(name));
+                Assert.Equal(0, slider.Minimum);
+                Assert.Equal(400, slider.Maximum);
+            }
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void PreferencesAreAppliedBeforeTheWindowOpens()
     {
         Assert.True(Store.Update(0, ThemePreference.Light));

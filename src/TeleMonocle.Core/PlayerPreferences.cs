@@ -8,6 +8,8 @@ public enum SubtitleSize { Default, Small, Large, ExtraLarge }
 
 public sealed record PlayerPreferences(int Volume = 75, ThemePreference Theme = ThemePreference.Dark)
 {
+    public const int MaximumVolume = 400;
+
     public string SubtitleFont { get; init; } = "";
     public SubtitleSize SubtitleSize { get; init; }
     public bool BoldSubtitles { get; init; }
@@ -16,7 +18,7 @@ public sealed record PlayerPreferences(int Volume = 75, ThemePreference Theme = 
 
     public PlayerPreferences Normalize() => this with
     {
-        Volume = Math.Clamp(Volume, 0, 100),
+        Volume = Math.Clamp(Volume, 0, MaximumVolume),
         Theme = Enum.IsDefined(Theme) ? Theme : ThemePreference.Dark,
         SubtitleFont = SubtitleFont?.Trim() ?? "",
         SubtitleSize = Enum.IsDefined(SubtitleSize) ? SubtitleSize : default
@@ -33,7 +35,7 @@ public sealed class PlayerPreferencesStore(string path)
         string? subtitleFont = null, SubtitleSize? subtitleSize = null, bool? boldSubtitles = null,
         bool? reuseVideoWindow = null, bool? checkForUpdatesOnStartup = null)
     {
-        if (volume is < 0 or > 100 || (theme.HasValue && !Enum.IsDefined(theme.Value)) ||
+        if (volume is < 0 or > PlayerPreferences.MaximumVolume || (theme.HasValue && !Enum.IsDefined(theme.Value)) ||
             (subtitleSize.HasValue && !Enum.IsDefined(subtitleSize.Value))) return false;
         if (volume is null && theme is null && subtitleFont is null && subtitleSize is null &&
             boldSubtitles is null && reuseVideoWindow is null && checkForUpdatesOnStartup is null) return true;

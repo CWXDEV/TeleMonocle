@@ -18,6 +18,13 @@ public sealed class NativePlayback : IAsyncDisposable
         Player = new MediaPlayer(engine) { EnableHardwareDecoding = true };
     }
 
+    public void SetVolume(int percent)
+    {
+        percent = Math.Clamp(percent, 0, PlayerPreferences.MaximumVolume);
+        // Preserve the existing volume curve below unity. LibVLC cubes the gain above it.
+        Player.Volume = percent <= 100 ? percent : (int)Math.Round(100 * Math.Cbrt(percent / 100d));
+    }
+
     public void Open(string path, bool audioOnly)
     {
         _firstFrameLogged = false;

@@ -12,11 +12,13 @@ public sealed class PlayerPreferencesTests : IDisposable
     [Fact]
     public void MissingPreferencesUseTheExistingDefaults() => Assert.Equal(new PlayerPreferences(75, ThemePreference.Dark), Store.Load());
 
-    [Fact]
-    public void MutedVolumeAndThemeRoundTrip()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(400)]
+    public void VolumeAndThemeRoundTrip(int volume)
     {
-        Assert.True(Store.Update(0, ThemePreference.Light));
-        Assert.Equal(new PlayerPreferences(0, ThemePreference.Light), Store.Load());
+        Assert.True(Store.Update(volume, ThemePreference.Light));
+        Assert.Equal(new PlayerPreferences(volume, ThemePreference.Light), Store.Load());
     }
 
     [Fact]
@@ -42,7 +44,7 @@ public sealed class PlayerPreferencesTests : IDisposable
     [Theory]
     [InlineData("not json", 75, ThemePreference.Dark)]
     [InlineData("{}", 75, ThemePreference.Dark)]
-    [InlineData("{\"Volume\":999,\"Theme\":99}", 100, ThemePreference.Dark)]
+    [InlineData("{\"Volume\":999,\"Theme\":99}", 400, ThemePreference.Dark)]
     [InlineData("{\"Volume\":-20,\"Theme\":2}", 0, ThemePreference.System)]
     public void InvalidPreferencesFallBackOrNormalize(string json, int volume, ThemePreference theme)
     {
@@ -64,7 +66,7 @@ public sealed class PlayerPreferencesTests : IDisposable
     {
         Assert.True(Store.Update(50, ThemePreference.Light));
         Assert.False(Store.Update(-1));
-        Assert.False(Store.Update(101));
+        Assert.False(Store.Update(401));
         Assert.False(Store.Update(theme: (ThemePreference)99));
         Assert.Equal(new PlayerPreferences(50, ThemePreference.Light), Store.Load());
     }

@@ -236,7 +236,7 @@ public sealed partial class MainWindow : Window
                     StartupDiagnostics.Write("Video surface attached");
                 }
                 token.ThrowIfCancellationRequested();
-                session.Player.Volume = (int)Math.Round(_viewModel.Volume);
+                session.SetVolume((int)Math.Round(_viewModel.Volume));
                 if (resume is null)
                 {
                     session.Open(path, kind == MediaKind.Audio);
@@ -504,7 +504,7 @@ public sealed partial class MainWindow : Window
 
     private void VolumeChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
-        if (_initialized && _playback is not null) _playback.Player.Volume = (int)Math.Round(e.NewValue);
+        if (_initialized) _playback?.SetVolume((int)Math.Round(e.NewValue));
     }
 
     private void RegisterOpenWithClick(object? sender, RoutedEventArgs e) => UpdateOpenWith(remove: false);

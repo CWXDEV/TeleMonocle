@@ -6,6 +6,8 @@ namespace TeleMonocle.Desktop;
 
 public partial class MainViewModel : ObservableObject
 {
+    public const double MaximumVolume = PlayerPreferences.MaximumVolume;
+
     public ObservableCollection<MediaQueueEntry> Queue { get; } = [];
     [ObservableProperty] private string _musicTitle = "";
     [ObservableProperty] private string? _musicArtist;
