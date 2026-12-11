@@ -9,7 +9,11 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $toolsRoot = Join-Path $repoRoot '.tools'
 $buildName = "ffmpeg-$Version-essentials_build"
 $archive = Join-Path $toolsRoot "$buildName.zip"
-$uri = "https://www.gyan.dev/ffmpeg/builds/packages/$buildName.zip"
+$uri = if ($Version -eq '9.0.2') {
+    "https://github.com/GyanD/codexffmpeg/releases/download/$Version/$buildName.zip"
+} else {
+    "https://www.gyan.dev/ffmpeg/builds/packages/$buildName.zip"
+}
 $expected = if ($Version -eq '9.0.2') {
     '60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba'
 } else {
