@@ -1,11 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using LibVLCSharp.Avalonia;
 using LibVLCSharp.Shared;
 using LibVLCSharp.Shared.Structures;
 using TeleMonocle.Core;
@@ -34,14 +34,13 @@ public sealed partial class MainWindow : Window
     private TrackDescription[] _audioTracks = [];
     private bool _refreshingAudioTracks;
     private NativePlaybackEngine? _playbackEngine;
-    private VideoView? _videoView;
+    private PlaybackVideoView? _videoView;
     private LoadedImage? _image;
     private string? _path;
     private MediaKind? _kind;
     private TimeSpan _duration;
     private (long Tenths, TimeSpan Duration)? _positionText;
     private bool _updatingPosition;
-    private double _volumeWheelDelta;
     private bool _initialized;
     private bool _closing;
     private bool _allowClose;
@@ -73,8 +72,7 @@ public sealed partial class MainWindow : Window
         {
             if (e.PropertyName == nameof(MainViewModel.Volume)) _playback?.SetVolume((int)Math.Round(_viewModel.Volume));
         };
-        PlaybackVolumeControl.AddHandler(PointerWheelChangedEvent, VolumeWheelChanged, RoutingStrategies.Tunnel);
-        SettingsVolumeControl.AddHandler(PointerWheelChangedEvent, VolumeWheelChanged, RoutingStrategies.Tunnel);
+        WirePlaybackPointerInput();
         InitializeUpdates();
         _initialized = true;
         WirePlaybackBar();
@@ -94,14 +92,21 @@ public sealed partial class MainWindow : Window
         PropertyChanged += (_, e) =>
         {
             if (e.Property != WindowStateProperty) return;
-            WindowButtons.IsVisible = OperatingSystem.IsWindows() && WindowState != WindowState.FullScreen;
+            var fullscreen = WindowState == WindowState.FullScreen;
+            WindowDecorationProperties.SetElementRole(TitleBar, fullscreen
+                ? WindowDecorationsElementRole.User : WindowDecorationsElementRole.TitleBar);
+            WindowButtons.IsVisible = OperatingSystem.IsWindows() && !fullscreen;
             var maximized = WindowState == WindowState.Maximized;
             MaximizeIcon.IsVisible = !maximized;
             RestoreIcon.IsVisible = maximized;
             var maximizeLabel = maximized ? "Restore" : "Maximize";
             ToolTip.SetTip(ToggleMaximizeButton, maximizeLabel);
             Avalonia.Automation.AutomationProperties.SetName(ToggleMaximizeButton, maximizeLabel);
-            if (WindowState == WindowState.Minimized && _kind == MediaKind.Video) Pause();
+            if (WindowState == WindowState.Minimized)
+            {
+                HidePlaybackFeedback();
+                if (_kind == MediaKind.Video) Pause();
+            }
             SyncVideoControlsPopup();
             UpdateCropOutline();
         };
@@ -186,7 +191,7 @@ public sealed partial class MainWindow : Window
             else
                 ReplaceQueue([new MediaQueueEntry(path, kind)], 0);
             _viewModel.Status = "";
-            await ReleaseMediaAsync();
+            await ReleaseMediaAsync(keepVideoSurface: kind == MediaKind.Video && _viewModel.IsVideo);
             StartupDiagnostics.Write("Previous media released");
             token.ThrowIfCancellationRequested();
             _path = path;
@@ -238,10 +243,13 @@ public sealed partial class MainWindow : Window
                 _viewModel.IsMedia = true;
                 if (kind == MediaKind.Video)
                 {
-                    _videoView = new VideoView();
-                    VideoContainer.Content = _videoView;
-                    UpdateVideoControlsPlacement();
-                    await Dispatcher.UIThread.InvokeAsync(() => _videoView.MediaPlayer = session.Player, DispatcherPriority.Loaded);
+                    if (_videoView is null)
+                    {
+                        _videoView = new PlaybackVideoView(VolumeWheelChanged, PlaybackSurfaceClicked, PlaybackPointerMoved);
+                        VideoContainer.Content = _videoView;
+                        UpdateVideoControlsPlacement();
+                    }
+                    await Dispatcher.UIThread.InvokeAsync(() => _videoView.MediaPlayer = session.Player, DispatcherPriority.Loaded, token);
                     StartupDiagnostics.Write("Video surface attached");
                 }
                 token.ThrowIfCancellationRequested();
@@ -273,7 +281,10 @@ public sealed partial class MainWindow : Window
             }
             _viewModel.IsEmpty = false;
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            if (entered) await ReleaseMediaAsync();
+        }
         catch (Exception exception)
         {
             if (!token.IsCancellationRequested)
@@ -290,10 +301,13 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async Task ReleaseMediaAsync()
+    private async Task ReleaseMediaAsync(bool keepVideoSurface = false)
     {
+        HidePlaybackFeedback();
         StopPlaybackUpdates();
         _seekTimer.Stop();
+        var session = _playback;
+        _playback = null;
         _videoEnded = false;
         ResetCrop();
         _viewModel.MusicTitle = "";
@@ -305,25 +319,33 @@ public sealed partial class MainWindow : Window
         _image?.Bitmap.Dispose();
         _image = null;
         if (_videoView is not null) _videoView.MediaPlayer = null;
-        VideoContainer.Content = null;
-        _videoView = null;
-        UpdateVideoControlsPlacement();
-        var session = _playback;
-        _playback = null;
-        _audioTracks = [];
-        AudioTrackBox.ItemsSource = null;
-        AudioTrackBox.IsVisible = false;
-        ResetSubtitleTracks();
-        await _cropProbeTask;
-        if (session is not null) await session.DisposeAsync();
-        _viewModel.IsImage = _viewModel.IsVideo = _viewModel.IsAudio = _viewModel.IsMedia = false;
-        _viewModel.IsEmpty = true;
+        ResetTrackSelection(keepVideoSurface);
+        if (!keepVideoSurface)
+        {
+            _viewModel.IsImage = _viewModel.IsVideo = _viewModel.IsAudio = _viewModel.IsMedia = _viewModel.IsPlaying = false;
+            _viewModel.IsEmpty = true;
+            VideoContainer.Content = null;
+            _videoView = null;
+            UpdateVideoControlsPlacement();
+        }
         _path = null;
         _kind = null;
         _updatingPosition = true;
         PositionSlider.Value = 0;
         PositionSlider.Maximum = 1;
         _updatingPosition = false;
+        await _cropProbeTask;
+        if (session is not null) await session.DisposeAsync();
+    }
+
+    private void ResetTrackSelection(bool keepVideoSurface)
+    {
+        AudioTrackBox.IsDropDownOpen = false;
+        ResetSubtitleTracks(keepVideoSurface);
+        if (keepVideoSurface) return;
+        _audioTracks = [];
+        AudioTrackBox.ItemsSource = null;
+        AudioTrackBox.IsVisible = false;
     }
 
     private void PlaybackError(NativePlayback session) => Dispatcher.UIThread.Post(() =>
@@ -331,6 +353,7 @@ public sealed partial class MainWindow : Window
         if (_closing || _viewModel.IsBusy || !ReferenceEquals(session, _playback)) return;
         StopPlaybackUpdates();
         _viewModel.IsPlaying = false;
+        if (_viewModel.IsVideo) ResetTrackSelection(keepVideoSurface: false);
         _viewModel.Status = "This file could not be played. It may be damaged or use an unavailable codec.";
     });
 
@@ -433,15 +456,16 @@ public sealed partial class MainWindow : Window
 
     private void PlaybackTracksChanged(NativePlayback session) => Dispatcher.UIThread.Post(() =>
     {
-        if (!ReferenceEquals(_playback, session)) return;
-        RefreshAudioTracks(session.Player);
-        RefreshSubtitleTracks(session.Player);
+        var player = session.Player;
+        if (!ReferenceEquals(_playback, session) || player.State is not (VLCState.Playing or VLCState.Paused)) return;
+        RefreshAudioTracks(player);
+        RefreshSubtitleTracks(player);
     });
 
     private void RefreshAudioTracks(MediaPlayer player)
     {
         var tracks = player.AudioTrackDescription.Where(track => track.Id >= 0).ToArray();
-        if (tracks.Length == 0) return;
+        if (tracks.Length == 0 && _videoRestart is not null) return;
 
         _refreshingAudioTracks = true;
         try
@@ -454,7 +478,7 @@ public sealed partial class MainWindow : Window
                 AudioTrackBox.IsVisible = tracks.Length > 1;
             }
             var selected = Array.FindIndex(tracks, track => track.Id == player.AudioTrack);
-            if (selected >= 0) AudioTrackBox.SelectedIndex = selected;
+            AudioTrackBox.SelectedIndex = selected;
         }
         finally { _refreshingAudioTracks = false; }
     }
@@ -462,7 +486,7 @@ public sealed partial class MainWindow : Window
     private void AudioTrackChanged(object? sender, SelectionChangedEventArgs e)
     {
         var index = AudioTrackBox.SelectedIndex;
-        if (_refreshingAudioTracks || _playback?.Player is not { } player ||
+        if (_refreshingAudioTracks || _viewModel.IsBusy || _playback?.Player is not { } player ||
             index < 0 || index >= _audioTracks.Length) return;
         if (player.SetAudioTrack(_audioTracks[index].Id))
             return;
@@ -478,7 +502,9 @@ public sealed partial class MainWindow : Window
         _viewModel.IsPlaying = false;
     }
 
-    private async void PlayClick(object? sender, RoutedEventArgs e)
+    private async void PlayClick(object? sender, RoutedEventArgs e) => await TogglePlaybackAsync();
+
+    private async Task TogglePlaybackAsync()
     {
         if (_playback is not { } session || _viewModel.IsBusy || _closing) return;
         if (VideoNeedsRestart(session))
@@ -509,17 +535,6 @@ public sealed partial class MainWindow : Window
         if (_trimDrag is not null && _seekTimer.IsEnabled) return;
         _seekTimer.Stop();
         _seekTimer.Start();
-    }
-
-    private void VolumeWheelChanged(object? sender, PointerWheelEventArgs e)
-    {
-        if (e.Delta.Y == 0) return;
-        var volume = Math.Round(_viewModel.Volume);
-        _volumeWheelDelta = Math.Clamp(_volumeWheelDelta + e.Delta.Y, -volume, MainViewModel.MaximumVolume - volume);
-        var steps = Math.Truncate(_volumeWheelDelta);
-        _volumeWheelDelta -= steps;
-        _viewModel.Volume = volume + steps;
-        e.Handled = true;
     }
 
     private void RegisterOpenWithClick(object? sender, RoutedEventArgs e) => UpdateOpenWith(remove: false);

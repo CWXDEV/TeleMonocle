@@ -39,7 +39,10 @@ public partial class MainViewModel : ObservableObject
     private bool _showTrimTools;
     [ObservableProperty] private bool _isExporting;
     [ObservableProperty] private double _exportProgress;
-    [ObservableProperty] private double _volume = 75;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsMuted), nameof(MuteLabel))]
+    private double _volume = 75;
+    private double _volumeBeforeMute = new PlayerPreferences().Volume;
     [ObservableProperty] private int _themeIndex;
     [ObservableProperty] private string _subtitleFont = "";
     [ObservableProperty] private int _subtitleSizeIndex;
@@ -48,8 +51,21 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _checkForUpdatesOnStartup;
     [ObservableProperty] private bool _isRegisteredForOpenWith;
     public string PlayLabel => IsPlaying ? "Pause" : "Play";
+    public bool IsMuted => Volume == 0;
+    public string MuteLabel => IsMuted ? "Unmute" : "Mute";
     public bool IsEditingVideo => IsVideo && ShowTrimTools;
     public bool HasWindowsIntegration => OperatingSystem.IsWindows();
+
+    internal void ToggleMute()
+    {
+        if (IsMuted)
+        {
+            Volume = _volumeBeforeMute;
+            return;
+        }
+        _volumeBeforeMute = Volume;
+        Volume = 0;
+    }
 }
 
 public sealed class MediaQueueEntry(string path, MediaKind kind)

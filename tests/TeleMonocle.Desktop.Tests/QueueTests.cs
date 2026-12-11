@@ -73,10 +73,18 @@ public sealed class QueueTests
             Assert.Equal("1 of 4", model.FileSelectionPosition);
             Assert.Equal([MediaKind.Image, MediaKind.Video, MediaKind.Audio, MediaKind.Image], model.Queue.Select(item => item.Kind));
 
+            var openButton = window.FindControl<Button>("OpenButton")!;
+            var openStayedEnabled = openButton.IsEffectivelyEnabled;
+            openButton.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == InputElement.IsEffectivelyEnabledProperty)
+                    openStayedEnabled &= openButton.IsEffectivelyEnabled;
+            };
             window.FindControl<ListBox>("MediaQueueList")!.SelectedIndex = 3;
             window.FindControl<Button>("OpenSelectedButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             await WaitForImageAsync(model, "last.png");
+            Assert.True(openStayedEnabled, "Open should stay enabled while changing queue items.");
             Assert.Equal("4 of 4", model.FileSelectionPosition);
             Assert.Equal(["first.png", "clip.mp4", "song.flac", "last.png"], model.Queue.Select(item => item.Name));
         }

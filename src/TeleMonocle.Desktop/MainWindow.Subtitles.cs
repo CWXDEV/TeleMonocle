@@ -57,11 +57,12 @@ public sealed partial class MainWindow
             FullscreenClick(this, new RoutedEventArgs());
     }
 
-    private void ResetSubtitleTracks()
+    private void ResetSubtitleTracks(bool keepVideoSurface)
     {
         _subtitleTrackOverride = null;
-        _subtitleTracks = [];
         SubtitleTrackButton.Flyout?.Hide();
+        if (keepVideoSurface) return;
+        _subtitleTracks = [];
         SubtitleTrackButton.IsVisible = false;
         SubtitleTrackBox.ItemsSource = null;
     }
@@ -93,7 +94,8 @@ public sealed partial class MainWindow
     private void SubtitleTrackChanged(object? sender, SelectionChangedEventArgs e)
     {
         var index = SubtitleTrackBox.SelectedIndex;
-        if (_refreshingSubtitleTracks || _playback?.Player is not { } player || index < 0 || index > _subtitleTracks.Length) return;
+        if (_refreshingSubtitleTracks || _viewModel.IsBusy || _playback?.Player is not { } player ||
+            index < 0 || index > _subtitleTracks.Length) return;
 
         var trackId = index == 0 ? -1 : _subtitleTracks[index - 1].Id;
         if (_videoEnded || player.State == VLCState.Ended || player.Spu == trackId || player.SetSpu(trackId))

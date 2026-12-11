@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
@@ -16,7 +17,7 @@ public sealed class PlayerPreferencesTests : IDisposable
     private PlayerPreferencesStore Store => new(Path.Combine(_directory, "preferences.json"));
 
     [AvaloniaFact]
-    public void BothVolumeControlsScrollWithinTheRangeAndDisplayTheCurrentPercentage()
+    public void PlaybackWheelAndMuteKeepBothVolumeControlsInSync()
     {
         var window = new MainWindow();
         var model = Assert.IsType<MainViewModel>(window.DataContext);
@@ -33,11 +34,24 @@ public sealed class PlayerPreferencesTests : IDisposable
 
             var playbackSlider = window.FindControl<Slider>("VolumeSlider")!;
             var playbackLevel = window.FindControl<TextBlock>("PlaybackVolumeValue")!;
+            var feedbackLevel = window.FindControl<TextBlock>("PlaybackFeedbackVolume")!;
+            var muteButton = window.FindControl<Button>("MuteButton")!;
             Assert.Equal(0, playbackSlider.Minimum);
             Assert.Equal(200, playbackSlider.Maximum);
             Scroll(playbackSlider, new Vector(0, 1));
             Scroll(playbackLevel, new Vector(1, 0));
             Assert.Equal("199%", playbackLevel.Text);
+            Scroll(window.FindControl<Grid>("MediaStage")!, new Vector(0, -1));
+            Assert.Equal("198%", playbackLevel.Text);
+            Assert.Equal("198%", feedbackLevel.Text);
+            Click(muteButton);
+            Assert.Equal(0, playbackSlider.Value);
+            Assert.Equal("0%", playbackLevel.Text);
+            Assert.Equal("Unmute", Avalonia.Automation.AutomationProperties.GetName(muteButton));
+            Click(muteButton);
+            Assert.Equal(198, playbackSlider.Value);
+            Assert.Equal("Mute", Avalonia.Automation.AutomationProperties.GetName(muteButton));
+            Scroll(window.FindControl<Grid>("MediaStage")!, new Vector(0, 1));
 
             // Headless windows have no native popup host for the extended title bar.
             var settingsContent = Assert.IsType<StackPanel>(settingsFlyout.Content);
@@ -73,6 +87,15 @@ public sealed class PlayerPreferencesTests : IDisposable
             var root = TopLevel.GetTopLevel(control)!;
             var center = new Point(control.Bounds.Width / 2, control.Bounds.Height / 2);
             root.MouseWheel(control.TranslatePoint(center, root)!.Value, delta);
+        }
+
+        static void Click(Control control)
+        {
+            var root = TopLevel.GetTopLevel(control)!;
+            var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), root)!.Value;
+            root.MouseMove(point);
+            root.MouseDown(point, MouseButton.Left);
+            root.MouseUp(point, MouseButton.Left);
         }
     }
 

@@ -31,12 +31,7 @@ public sealed partial class MainWindow
         PlaybackBar.SizeChanged += (_, _) => PositionVideoControls();
         VideoControlsPopup.Opened += (_, _) => KeepVideoControlsAboveCrop();
         PlaybackBar.DataContext = _viewModel;
-        AddHandler(PointerMovedEvent, (_, _) =>
-        {
-            if (!_viewModel.IsVideo) return;
-            _keyboardOnPlaybackBar = false;
-            ShowPlaybackBar();
-        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerMovedEvent, PlaybackPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyDownEvent, (_, _) =>
         {
             if (!_viewModel.IsVideo) return;
@@ -50,8 +45,19 @@ public sealed partial class MainWindow
         };
     }
 
-    private void UpdateVideoControlsPlacement() =>
-        MovePlaybackBar(overlay: OperatingSystem.IsWindows() && !_closing && _videoView is not null);
+    private void PlaybackPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_viewModel.IsVideo) return;
+        _keyboardOnPlaybackBar = false;
+        ShowPlaybackBar();
+    }
+
+    private void UpdateVideoControlsPlacement()
+    {
+        var hasVideoSurface = !_closing && _videoView is not null;
+        MovePlaybackBar(overlay: OperatingSystem.IsWindows() && hasVideoSurface);
+        MovePlaybackFeedback(usePopup: hasVideoSurface);
+    }
 
     private void ShowPlaybackBar()
     {
@@ -170,7 +176,7 @@ public sealed partial class MainWindow
 
     private void UpdatePlaybackBar(bool playing)
     {
-        // LibVLC's child window receives pointer input over the video on Windows.
+        // Native overlays can keep pointer moves from reaching the main window.
         if (OperatingSystem.IsWindows() && GetCursorPos(out var cursor))
         {
             var position = new PixelPoint(cursor.X, cursor.Y);
