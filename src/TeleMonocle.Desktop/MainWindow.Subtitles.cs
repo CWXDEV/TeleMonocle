@@ -29,7 +29,7 @@ public sealed partial class MainWindow
             var playing = _videoRestart?.Play ?? (_viewModel.IsPlaying && _playback?.Player.State != VLCState.Ended);
             Program.Restart(new PlaybackRestartState(
                 _path, _viewModel.Queue.Select(entry => entry.Path).ToArray(), _queueIndex, Math.Max(0, position),
-                playing, SpeedBox.SelectedIndex, audioTrack, _subtitleTrackOverride ?? subtitleTrack,
+                playing, SelectedSpeed, audioTrack, _subtitleTrackOverride ?? subtitleTrack,
                 WindowState == WindowState.FullScreen));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
@@ -43,8 +43,8 @@ public sealed partial class MainWindow
 
     private async Task RestoreAfterRestartAsync(PlaybackRestartState restart)
     {
-        if (restart.SpeedIndex >= 0 && restart.SpeedIndex < SpeedBox.ItemCount)
-            SpeedBox.SelectedIndex = restart.SpeedIndex;
+        var speed = restart.Speed ?? (restart.SpeedIndex switch { 0 => .5f, 1 => .75f, 3 => 1.5f, 4 => 2f, _ => 1f });
+        if (SpeedBox.Items.Contains(speed)) SpeedBox.SelectedItem = speed;
         if (restart.Path is { } path && MediaFile.Classify(path) is { } kind)
         {
             var queue = GetQueueEntries(restart.Queue.Take(restart.QueueIndex)).ToList();

@@ -41,6 +41,7 @@ public sealed partial class MainWindow : Window
     private TimeSpan _duration;
     private (long Tenths, TimeSpan Duration)? _positionText;
     private bool _updatingPosition;
+    private double _volumeWheelDelta;
     private bool _initialized;
     private bool _closing;
     private bool _allowClose;
@@ -56,6 +57,8 @@ public sealed partial class MainWindow : Window
     public MainWindow(string? initialPath, IReadOnlyList<string>? initialMusic = null, string[]? initialSelection = null)
     {
         InitializeComponent();
+        SpeedBox.ItemsSource = new[] { .25f, .5f, .75f, 1f, 1.25f, 1.5f, 1.75f, 2f };
+        SpeedBox.SelectedItem = 1f;
         if (OperatingSystem.IsWindows())
         {
             ExtendClientAreaToDecorationsHint = true;
@@ -66,6 +69,12 @@ public sealed partial class MainWindow : Window
         if (OperatingSystem.IsWindows() && Environment.ProcessPath is { } executable)
             _viewModel.IsRegisteredForOpenWith = new WindowsFileAssociations(Registry.CurrentUser).IsRegistered(executable);
         DataContext = _viewModel;
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.Volume)) _playback?.SetVolume((int)Math.Round(_viewModel.Volume));
+        };
+        PlaybackVolumeControl.AddHandler(PointerWheelChangedEvent, VolumeWheelChanged, RoutingStrategies.Tunnel);
+        SettingsVolumeControl.AddHandler(PointerWheelChangedEvent, VolumeWheelChanged, RoutingStrategies.Tunnel);
         InitializeUpdates();
         _initialized = true;
         WirePlaybackBar();
@@ -502,9 +511,15 @@ public sealed partial class MainWindow : Window
         _seekTimer.Start();
     }
 
-    private void VolumeChanged(object? sender, RangeBaseValueChangedEventArgs e)
+    private void VolumeWheelChanged(object? sender, PointerWheelEventArgs e)
     {
-        if (_initialized) _playback?.SetVolume((int)Math.Round(e.NewValue));
+        if (e.Delta.Y == 0) return;
+        var volume = Math.Round(_viewModel.Volume);
+        _volumeWheelDelta = Math.Clamp(_volumeWheelDelta + e.Delta.Y, -volume, MainViewModel.MaximumVolume - volume);
+        var steps = Math.Truncate(_volumeWheelDelta);
+        _volumeWheelDelta -= steps;
+        _viewModel.Volume = volume + steps;
+        e.Handled = true;
     }
 
     private void RegisterOpenWithClick(object? sender, RoutedEventArgs e) => UpdateOpenWith(remove: false);
@@ -548,7 +563,7 @@ public sealed partial class MainWindow : Window
         { _viewModel.Status = exception.Message; }
     }
 
-    private float SelectedSpeed => new[] { .5f, .75f, 1f, 1.5f, 2f }[Math.Clamp(SpeedBox.SelectedIndex, 0, 4)];
+    private float SelectedSpeed => SpeedBox.SelectedItem is float speed ? speed : 1f;
     private void SpeedChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (_initialized) _playback?.Player.SetRate(SelectedSpeed);

@@ -4,8 +4,10 @@ using System.Text.Json.Serialization;
 namespace TeleMonocle.Desktop;
 
 internal sealed record PlaybackRestartState(string? Path, string[] Queue, int QueueIndex, long Position,
-    bool Playing, int SpeedIndex, int? AudioTrack, int? SubtitleTrack, bool FullScreen)
+    bool Playing, float? Speed, int? AudioTrack, int? SubtitleTrack, bool FullScreen)
 {
+    public int? SpeedIndex { get; init; }
+
     private static string StatePath(Guid id) => System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MediaViewer", $"restart-{id:N}.json");
 

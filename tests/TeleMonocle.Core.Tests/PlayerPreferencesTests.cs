@@ -14,7 +14,7 @@ public sealed class PlayerPreferencesTests : IDisposable
 
     [Theory]
     [InlineData(0)]
-    [InlineData(400)]
+    [InlineData(200)]
     public void VolumeAndThemeRoundTrip(int volume)
     {
         Assert.True(Store.Update(volume, ThemePreference.Light));
@@ -44,7 +44,7 @@ public sealed class PlayerPreferencesTests : IDisposable
     [Theory]
     [InlineData("not json", 75, ThemePreference.Dark)]
     [InlineData("{}", 75, ThemePreference.Dark)]
-    [InlineData("{\"Volume\":999,\"Theme\":99}", 400, ThemePreference.Dark)]
+    [InlineData("{\"Volume\":400,\"Theme\":99}", 200, ThemePreference.Dark)]
     [InlineData("{\"Volume\":-20,\"Theme\":2}", 0, ThemePreference.System)]
     public void InvalidPreferencesFallBackOrNormalize(string json, int volume, ThemePreference theme)
     {
@@ -66,7 +66,7 @@ public sealed class PlayerPreferencesTests : IDisposable
     {
         Assert.True(Store.Update(50, ThemePreference.Light));
         Assert.False(Store.Update(-1));
-        Assert.False(Store.Update(401));
+        Assert.False(Store.Update(201));
         Assert.False(Store.Update(theme: (ThemePreference)99));
         Assert.Equal(new PlayerPreferences(50, ThemePreference.Light), Store.Load());
     }

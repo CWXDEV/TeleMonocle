@@ -8,7 +8,7 @@ public enum SubtitleSize { Default, Small, Large, ExtraLarge }
 
 public sealed record PlayerPreferences(int Volume = 75, ThemePreference Theme = ThemePreference.Dark)
 {
-    public const int MaximumVolume = 400;
+    public const int MaximumVolume = 200;
 
     public string SubtitleFont { get; init; } = "";
     public SubtitleSize SubtitleSize { get; init; }

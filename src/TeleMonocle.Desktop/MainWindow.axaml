@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:TeleMonocle.Desktop" xmlns:images="using:TeleMonocle.Desktop.Images"
+        xmlns:sys="using:System"
         xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="TeleMonocle.Desktop.MainWindow" x:DataType="local:MainViewModel"
         Title="{Binding FileName}" Icon="/Assets/TeleMonocle.png" Width="1180" Height="800" MinWidth="900" MinHeight="600"
@@ -8,6 +9,12 @@
     <Style Selector="Button.caption">
       <Setter Property="Width" Value="46" />
       <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Slider.volume">
+      <Setter Property="SmallChange" Value="1" />
+      <Setter Property="TickFrequency" Value="1" />
+      <Setter Property="IsSnapToTickEnabled" Value="True" />
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Slider.trim">
       <Setter Property="Template">
@@ -147,12 +154,12 @@
                         <ComboBoxItem Content="Dark" /><ComboBoxItem Content="Light" /><ComboBoxItem Content="System" />
                       </ComboBox>
                     </Grid>
-                    <Grid ColumnDefinitions="*,94,48">
+                    <Grid x:Name="SettingsVolumeControl" ColumnDefinitions="*,94,48" Background="Transparent" ToolTip.Tip="Scroll to adjust volume">
                       <TextBlock Text="Volume" VerticalAlignment="Center" />
-                      <Slider x:Name="SettingsVolumeSlider" Grid.Column="1" Value="{Binding Volume}" Minimum="0"
-                              Maximum="{x:Static local:MainViewModel.MaximumVolume}"
-                              AutomationProperties.Name="Saved volume" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="2" Text="{Binding Volume, StringFormat='{}{0:0}%'}" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="muted" />
+                      <Slider x:Name="SettingsVolumeSlider" Grid.Column="1" Classes="volume" Maximum="{x:Static local:MainViewModel.MaximumVolume}"
+                              Value="{Binding Volume, Mode=TwoWay}" AutomationProperties.Name="Saved volume" />
+                      <TextBlock x:Name="SettingsVolumeValue" Grid.Column="2" Text="{Binding Volume, StringFormat='{}{0:0}%'}"
+                                 TextAlignment="Right" VerticalAlignment="Center" />
                     </Grid>
                     <Border Height="1" Background="{DynamicResource PanelBorderBrush}" />
                     <TextBlock Text="Subtitle appearance" FontWeight="SemiBold" />
@@ -329,13 +336,20 @@
                 </Flyout>
               </Button.Flyout>
             </Button>
-            <ComboBox x:Name="SpeedBox" SelectedIndex="2" SelectionChanged="SpeedChanged" Width="72" VerticalAlignment="Center" AutomationProperties.Name="Playback speed">
-              <ComboBoxItem Content="0.5×" /><ComboBoxItem Content="0.75×" /><ComboBoxItem Content="1×" /><ComboBoxItem Content="1.5×" /><ComboBoxItem Content="2×" />
+            <ComboBox x:Name="SpeedBox" SelectionChanged="SpeedChanged" Width="72" VerticalAlignment="Center" AutomationProperties.Name="Playback speed">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="sys:Single">
+                  <TextBlock Text="{Binding StringFormat='{}{0:0.##}×'}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
             </ComboBox>
-            <Path Classes="icon" Data="M 0,5 H 3 L 7,1 V 13 L 3,9 H 0 Z M 10,4 Q 13,7 10,10 M 12,2 Q 17,7 12,12" />
-            <Slider x:Name="VolumeSlider" Minimum="0" Maximum="{x:Static local:MainViewModel.MaximumVolume}"
-                    Value="{Binding Volume}" Width="70" ValueChanged="VolumeChanged" AutomationProperties.Name="Volume"
-                    ToolTip.Tip="{Binding Volume, StringFormat='{}{0:0}%'}" VerticalAlignment="Center" />
+            <StackPanel x:Name="PlaybackVolumeControl" Orientation="Horizontal" Spacing="6" Background="Transparent" ToolTip.Tip="Scroll to adjust volume">
+              <Path Classes="icon" Data="M 0,5 H 3 L 7,1 V 13 L 3,9 H 0 Z M 10,4 Q 13,7 10,10 M 12,2 Q 17,7 12,12" />
+              <Slider x:Name="VolumeSlider" Classes="volume" Maximum="{x:Static local:MainViewModel.MaximumVolume}"
+                      Value="{Binding Volume, Mode=TwoWay}" Width="70" AutomationProperties.Name="Volume" />
+              <TextBlock x:Name="PlaybackVolumeValue" Text="{Binding Volume, StringFormat='{}{0:0}%'}"
+                         Width="42" TextAlignment="Right" VerticalAlignment="Center" />
+            </StackPanel>
             <ToggleButton Content="Edit" IsChecked="{Binding ShowTrimTools, Mode=TwoWay}" IsVisible="{Binding IsVideo}" IsEnabled="{Binding !IsExporting}" VerticalAlignment="Center" ToolTip.Tip="Show or hide trim and crop controls" />
           </StackPanel>
           <Border Grid.Row="1" Grid.ColumnSpan="4" IsVisible="{Binding IsEditingVideo}" Margin="0,4,0,0" Padding="0,5,0,1"

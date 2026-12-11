@@ -1,6 +1,10 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
 using TeleMonocle.Core;
 using Xunit;
 
@@ -12,19 +16,64 @@ public sealed class PlayerPreferencesTests : IDisposable
     private PlayerPreferencesStore Store => new(Path.Combine(_directory, "preferences.json"));
 
     [AvaloniaFact]
-    public void BothVolumeSlidersSupportTheFullRange()
+    public void BothVolumeControlsScrollWithinTheRangeAndDisplayTheCurrentPercentage()
     {
         var window = new MainWindow();
+        var model = Assert.IsType<MainViewModel>(window.DataContext);
+        var originalVolume = model.Volume;
+        var settingsButton = window.FindControl<Button>("SettingsButton")!;
+        var settingsFlyout = Assert.IsType<Flyout>(settingsButton.Flyout);
         try
         {
-            foreach (var name in new[] { "SettingsVolumeSlider", "VolumeSlider" })
-            {
-                var slider = Assert.IsType<Slider>(window.FindControl<Slider>(name));
-                Assert.Equal(0, slider.Minimum);
-                Assert.Equal(400, slider.Maximum);
-            }
+            window.Styles.Add(new FluentTheme());
+            model.IsMedia = true;
+            model.Volume = 198;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var playbackSlider = window.FindControl<Slider>("VolumeSlider")!;
+            var playbackLevel = window.FindControl<TextBlock>("PlaybackVolumeValue")!;
+            Assert.Equal(0, playbackSlider.Minimum);
+            Assert.Equal(200, playbackSlider.Maximum);
+            Scroll(playbackSlider, new Vector(0, 1));
+            Scroll(playbackLevel, new Vector(1, 0));
+            Assert.Equal("199%", playbackLevel.Text);
+
+            // Headless windows have no native popup host for the extended title bar.
+            var settingsContent = Assert.IsType<StackPanel>(settingsFlyout.Content);
+            Grid.SetRow(settingsContent, 2);
+            window.FindControl<Grid>("WindowLayout")!.Children.Add(settingsContent);
+            Dispatcher.UIThread.RunJobs();
+            var settingsSlider = window.FindControl<Slider>("SettingsVolumeSlider")!;
+            var settingsLevel = window.FindControl<TextBlock>("SettingsVolumeValue")!;
+            Assert.Equal(0, settingsSlider.Minimum);
+            Assert.Equal(200, settingsSlider.Maximum);
+            Assert.Equal("199%", settingsLevel.Text);
+            Scroll(settingsLevel, new Vector(0, 0.5));
+            Assert.Equal("199%", settingsLevel.Text);
+            Scroll(settingsLevel, new Vector(0, 0.5));
+            Scroll(settingsLevel, new Vector(0, 1));
+            Assert.Equal(200, playbackSlider.Value);
+            Assert.Equal("200%", settingsLevel.Text);
+
+            model.Volume = 1;
+            Scroll(settingsSlider, new Vector(0, -1));
+            Scroll(settingsSlider, new Vector(0, -1));
+            Assert.Equal("0%", settingsLevel.Text);
+            Assert.Equal("0%", playbackLevel.Text);
         }
-        finally { window.Close(); }
+        finally
+        {
+            model.Volume = originalVolume;
+            window.Close();
+        }
+
+        static void Scroll(Control control, Vector delta)
+        {
+            var root = TopLevel.GetTopLevel(control)!;
+            var center = new Point(control.Bounds.Width / 2, control.Bounds.Height / 2);
+            root.MouseWheel(control.TranslatePoint(center, root)!.Value, delta);
+        }
     }
 
     [AvaloniaFact]
