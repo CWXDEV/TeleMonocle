@@ -133,7 +133,7 @@
             </StackPanel>
           </StackPanel>
           <StackPanel Orientation="Horizontal">
-            <Button Classes="quiet icon" AutomationProperties.Name="Queue" ToolTip.Tip="Queue">
+            <Button x:Name="QueueButton" Classes="quiet icon" AutomationProperties.Name="Queue" ToolTip.Tip="Queue">
               <Path Classes="icon" Data="M 0,1 H 1 M 5,1 H 15 M 0,6 H 1 M 5,6 H 15 M 0,11 H 1 M 5,11 H 15" />
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="7" FlyoutPresenterClasses="viewer-menu">
@@ -379,6 +379,9 @@
       </Border>
     </Grid>
 
+    <Popup x:Name="TitleBarPopup" PlacementTarget="{Binding #WindowLayout}" Placement="AnchorAndGravity"
+           PlacementAnchor="TopLeft" PlacementGravity="BottomRight" PlacementConstraintAdjustment="None"
+           WindowManagerAddShadowHint="False" ShouldUseOverlayLayer="False" />
     <Popup x:Name="VideoControlsPopup" PlacementTarget="{Binding #VideoContainer}" Placement="AnchorAndGravity"
            PlacementAnchor="Bottom" PlacementGravity="Top" VerticalOffset="-16" ShouldUseOverlayLayer="False" />
     <Popup x:Name="PlaybackFeedbackPopup" PlacementTarget="{Binding #WindowLayout}" Placement="Center"

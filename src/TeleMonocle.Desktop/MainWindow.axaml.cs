@@ -76,6 +76,7 @@ public sealed partial class MainWindow : Window
         InitializeUpdates();
         _initialized = true;
         WirePlaybackBar();
+        WireFullscreenChrome();
         WireTrimTimeline();
         WireCropOutline();
         WireVideoOpenRequests();
@@ -88,6 +89,7 @@ public sealed partial class MainWindow : Window
         AddHandler(DragDrop.DragOverEvent, DragOver);
         AddHandler(DragDrop.DropEvent, Drop);
         AddHandler(KeyDownEvent, HandleSelectionKeys, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, HandlePlayPauseKey, RoutingStrategies.Tunnel);
         KeyDown += HandleKeyDown;
         PropertyChanged += (_, e) =>
         {
@@ -96,6 +98,7 @@ public sealed partial class MainWindow : Window
             WindowDecorationProperties.SetElementRole(TitleBar, fullscreen
                 ? WindowDecorationsElementRole.User : WindowDecorationsElementRole.TitleBar);
             WindowButtons.IsVisible = OperatingSystem.IsWindows() && !fullscreen;
+            ApplyFullscreenChrome(fullscreen);
             var maximized = WindowState == WindowState.Maximized;
             MaximizeIcon.IsVisible = !maximized;
             RestoreIcon.IsVisible = maximized;
@@ -787,6 +790,17 @@ public sealed partial class MainWindow : Window
             await OpenSelectionAsync(paths);
     }
 
+    // Buttons and check boxes act on Space themselves, so a clicked toolbar button would repeat its click.
+    // Take Space first, before the focused control sees it, so it always plays or pauses.
+    private void HandlePlayPauseKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Space || e.KeyModifiers != KeyModifiers.None || !_viewModel.IsMedia || _closing ||
+            e.Source is TextBox or ComboBox or ComboBoxItem || MediaQueueList.IsKeyboardFocusWithin)
+            return;
+        PlayClick(this, new RoutedEventArgs());
+        e.Handled = true;
+    }
+
     private async void HandleKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.O && (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)))
@@ -796,7 +810,6 @@ public sealed partial class MainWindow : Window
         {
             case Key.F11: FullscreenClick(this, new RoutedEventArgs()); break;
             case Key.Escape when WindowState == WindowState.FullScreen: WindowState = _previousWindowState; break;
-            case Key.Space when _viewModel.IsMedia: PlayClick(this, new RoutedEventArgs()); break;
             case Key.I: InfoClick(this, new RoutedEventArgs()); break;
             case Key.Left when _viewModel.IsImage: await NavigateImageAsync(-1); break;
             case Key.Right when _viewModel.IsImage: await NavigateImageAsync(1); break;
