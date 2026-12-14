@@ -48,8 +48,18 @@ public sealed partial class MainWindow
     private void PlaybackPointerMoved(object? sender, PointerEventArgs e)
     {
         if (!_viewModel.IsVideo) return;
+        // Windows sends a mouse move without movement when a window under the pointer appears or disappears,
+        // such as the controls popup closing. Only a real change of position counts as activity.
+        if (e.Source is Visual source && !PointerActuallyMoved(source.PointToScreen(e.GetPosition(source)))) return;
         _keyboardOnPlaybackBar = false;
         ShowPlaybackBar();
+    }
+
+    private bool PointerActuallyMoved(PixelPoint position)
+    {
+        if (_lastCursor == position) return false;
+        _lastCursor = position;
+        return true;
     }
 
     private void UpdateVideoControlsPlacement()
@@ -179,8 +189,7 @@ public sealed partial class MainWindow
         // Native overlays can keep pointer moves from reaching the main window.
         if (OperatingSystem.IsWindows() && GetCursorPos(out var cursor))
         {
-            var position = new PixelPoint(cursor.X, cursor.Y);
-            if (_lastCursor != position && TryGetPlatformHandle() is { Handle: var owner })
+            if (PointerActuallyMoved(new PixelPoint(cursor.X, cursor.Y)) && TryGetPlatformHandle() is { Handle: var owner })
             {
                 var hovered = WindowFromPoint(cursor);
                 if (hovered == owner || IsChild(owner, hovered))
@@ -189,10 +198,9 @@ public sealed partial class MainWindow
                     ShowPlaybackBar();
                 }
             }
-            _lastCursor = position;
         }
 
-        if (!playing || _viewModel.ShowTrimTools || _viewModel.IsExporting || PlaybackBar.IsPointerOver ||
+        if (!playing || _viewModel.ShowTrimTools || _viewModel.IsExporting || (_playbackBarVisible && PlaybackBar.IsPointerOver) ||
             SpeedBox.IsDropDownOpen || AudioTrackBox.IsDropDownOpen || SubtitleTrackButton.Flyout?.IsOpen == true ||
             (_keyboardOnPlaybackBar && PlaybackBar.IsKeyboardFocusWithin))
         {
