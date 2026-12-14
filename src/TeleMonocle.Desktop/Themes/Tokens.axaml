@@ -1,0 +1,259 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    TeleMonocle design tokens. Every colour, radius, spacing and type size the UI uses lives here.
+    Spacing scale: 4, 8, 12, 16, 20. Radius scale: 6 controls, 8 cards and tiles, 10 flyouts.
+  -->
+  <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI, Inter, Noto Sans, sans-serif</FontFamily>
+  <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI, Inter, Noto Sans, sans-serif</FontFamily>
+  <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace</FontFamily>
+  <x:Double x:Key="FontSizeCaption">12</x:Double>
+  <x:Double x:Key="FontSizeBody">13</x:Double>
+  <x:Double x:Key="FontSizeBase">14</x:Double>
+  <x:Double x:Key="FontSizeTitle">16</x:Double>
+  <x:Double x:Key="FontSizeDisplay">25</x:Double>
+
+  <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+  <CornerRadius x:Key="CardCornerRadius">8</CornerRadius>
+  <CornerRadius x:Key="TileCornerRadius">8</CornerRadius>
+  <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
+  <CornerRadius x:Key="FeedbackCornerRadius">12</CornerRadius>
+  <Thickness x:Key="CardPadding">16</Thickness>
+  <Thickness x:Key="FlyoutPadding">12</Thickness>
+  <Thickness x:Key="ControlPadding">12,6</Thickness>
+  <Thickness x:Key="BarPadding">12,6</Thickness>
+  <Thickness x:Key="TitleBarPadding">12,4,4,4</Thickness>
+  <Thickness x:Key="StatusBarPadding">16,4,8,4</Thickness>
+  <Thickness x:Key="SidePanelPadding">16</Thickness>
+  <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
+  <x:Double x:Key="SpacingXS">4</x:Double>
+  <x:Double x:Key="SpacingS">8</x:Double>
+  <x:Double x:Key="SpacingM">12</x:Double>
+  <x:Double x:Key="SpacingL">16</x:Double>
+  <x:Double x:Key="ControlMinHeight">32</x:Double>
+  <x:Double x:Key="IconTileSize">32</x:Double>
+
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Dark">
+      <Color x:Key="WindowBackgroundColor">#18191B</Color>
+      <Color x:Key="StageBackgroundColor">#111213</Color>
+      <Color x:Key="SurfaceColor">#202124</Color>
+      <Color x:Key="SurfaceBorderColor">#2E3033</Color>
+      <Color x:Key="ControlSurfaceColor">#26282B</Color>
+      <Color x:Key="ControlSurfaceHoverColor">#2D2F33</Color>
+      <Color x:Key="ControlBorderColor">#34363A</Color>
+      <Color x:Key="ControlBorderHoverColor">#45484D</Color>
+      <Color x:Key="TextPrimaryColor">#EDEDED</Color>
+      <Color x:Key="TextSecondaryColor">#B5B7BA</Color>
+      <Color x:Key="TextDisabledColor">#7D8085</Color>
+      <Color x:Key="AccentColor">#3FC1A0</Color>
+      <Color x:Key="AccentTintColor">#1E3A33</Color>
+      <Color x:Key="PrimaryButtonColor">#1F4A3F</Color>
+      <Color x:Key="PrimaryButtonHoverColor">#255848</Color>
+      <Color x:Key="PrimaryButtonBorderColor">#2F6E5C</Color>
+      <Color x:Key="PrimaryButtonTextColor">#7FE0C4</Color>
+      <Color x:Key="SecondaryButtonColor">#2A2C2F</Color>
+      <Color x:Key="SecondaryButtonHoverColor">#323438</Color>
+      <Color x:Key="QuietHoverColor">#26282B</Color>
+      <Color x:Key="DangerColor">#E5484D</Color>
+      <Color x:Key="DangerTintColor">#3A1E20</Color>
+      <Color x:Key="CheckFillColor">#A5A8AC</Color>
+      <Color x:Key="CheckGlyphColor">#18191B</Color>
+
+      <!-- Brushes: one shared list, emitted for each theme so they resolve that theme's colours. -->
+      <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{StaticResource WindowBackgroundColor}" />
+      <SolidColorBrush x:Key="StageBackgroundBrush" Color="{StaticResource StageBackgroundColor}" />
+      <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
+      <SolidColorBrush x:Key="SurfaceBorderBrush" Color="{StaticResource SurfaceBorderColor}" />
+      <SolidColorBrush x:Key="ControlSurfaceBrush" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ControlSurfaceHoverBrush" Color="{StaticResource ControlSurfaceHoverColor}" />
+      <SolidColorBrush x:Key="ControlBorderBrush" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="ControlBorderHoverBrush" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="ContentForegroundBrush" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="MutedForegroundBrush" Color="{StaticResource TextSecondaryColor}" />
+      <SolidColorBrush x:Key="DisabledForegroundBrush" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+      <SolidColorBrush x:Key="AccentTintBrush" Color="{StaticResource AccentTintColor}" />
+      <SolidColorBrush x:Key="PrimaryButtonBrush" Color="{StaticResource PrimaryButtonColor}" />
+      <SolidColorBrush x:Key="PrimaryButtonHoverBrush" Color="{StaticResource PrimaryButtonHoverColor}" />
+      <SolidColorBrush x:Key="PrimaryButtonBorderBrush" Color="{StaticResource PrimaryButtonBorderColor}" />
+      <SolidColorBrush x:Key="PrimaryButtonForegroundBrush" Color="{StaticResource PrimaryButtonTextColor}" />
+      <SolidColorBrush x:Key="SecondaryButtonBrush" Color="{StaticResource SecondaryButtonColor}" />
+      <SolidColorBrush x:Key="SecondaryButtonHoverBrush" Color="{StaticResource SecondaryButtonHoverColor}" />
+      <SolidColorBrush x:Key="QuietHoverBrush" Color="{StaticResource QuietHoverColor}" />
+      <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+      <SolidColorBrush x:Key="DangerTintBrush" Color="{StaticResource DangerTintColor}" />
+      <SolidColorBrush x:Key="CheckFillBrush" Color="{StaticResource CheckFillColor}" />
+      <SolidColorBrush x:Key="CheckGlyphBrush" Color="{StaticResource CheckGlyphColor}" />
+      <SolidColorBrush x:Key="ButtonBackground" Color="{StaticResource SecondaryButtonColor}" />
+      <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{StaticResource SecondaryButtonHoverColor}" />
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ButtonForeground" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="{StaticResource SurfaceBorderColor}" />
+      <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{StaticResource ControlSurfaceHoverColor}" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="{StaticResource SurfaceBorderColor}" />
+      <SolidColorBrush x:Key="ComboBoxForegroundDisabled" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="{StaticResource TextSecondaryColor}" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource SurfaceColor}" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="{StaticResource ControlSurfaceHoverColor}" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{StaticResource ControlSurfaceHoverColor}" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{StaticResource AccentColor}" />
+      <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="{StaticResource SurfaceBorderColor}" />
+      <SolidColorBrush x:Key="TextControlForeground" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="CheckBoxForegroundUnchecked" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="CheckBoxForegroundChecked" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="{StaticResource ControlSurfaceHoverColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="{StaticResource TextSecondaryColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="{StaticResource CheckFillColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="{StaticResource TextSecondaryColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="{StaticResource CheckFillColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="{StaticResource CheckFillColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="{StaticResource TextSecondaryColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="{StaticResource CheckGlyphColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="{StaticResource CheckGlyphColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="{StaticResource CheckGlyphColor}" />
+      <SolidColorBrush x:Key="ProgressBarForeground" Color="{StaticResource AccentColor}" />
+      <SolidColorBrush x:Key="ProgressBarBackground" Color="{StaticResource ControlSurfaceColor}" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Light">
+      <Color x:Key="WindowBackgroundColor">#F4F5F6</Color>
+      <Color x:Key="StageBackgroundColor">#E8EAEC</Color>
+      <Color x:Key="SurfaceColor">#FFFFFF</Color>
+      <Color x:Key="SurfaceBorderColor">#DCDFE3</Color>
+      <Color x:Key="ControlSurfaceColor">#F1F2F4</Color>
+      <Color x:Key="ControlSurfaceHoverColor">#E8EAED</Color>
+      <Color x:Key="ControlBorderColor">#CDD1D6</Color>
+      <Color x:Key="ControlBorderHoverColor">#B4B9BF</Color>
+      <Color x:Key="TextPrimaryColor">#1B1C1E</Color>
+      <Color x:Key="TextSecondaryColor">#50545A</Color>
+      <Color x:Key="TextDisabledColor">#8B8F95</Color>
+      <Color x:Key="AccentColor">#1F8A70</Color>
+      <Color x:Key="AccentTintColor">#DDF2EC</Color>
+      <Color x:Key="PrimaryButtonColor">#D3EEE5</Color>
+      <Color x:Key="PrimaryButtonHoverColor">#C3E7DB</Color>
+      <Color x:Key="PrimaryButtonBorderColor">#8FD0BD</Color>
+      <Color x:Key="PrimaryButtonTextColor">#145C4A</Color>
+      <Color x:Key="SecondaryButtonColor">#E9EBEE</Color>
+      <Color x:Key="SecondaryButtonHoverColor">#DFE2E6</Color>
+      <Color x:Key="QuietHoverColor">#E9EBEE</Color>
+      <Color x:Key="DangerColor">#C62F35</Color>
+      <Color x:Key="DangerTintColor">#FBE3E4</Color>
+      <Color x:Key="CheckFillColor">#5F636A</Color>
+      <Color x:Key="CheckGlyphColor">#FFFFFF</Color>
+
+      <!-- Brushes: one shared list, emitted for each theme so they resolve that theme's colours. -->
+      <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{StaticResource WindowBackgroundColor}" />
+      <SolidColorBrush x:Key="StageBackgroundBrush" Color="{StaticResource StageBackgroundColor}" />
+      <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
+      <SolidColorBrush x:Key="SurfaceBorderBrush" Color="{StaticResource SurfaceBorderColor}" />
+      <SolidColorBrush x:Key="ControlSurfaceBrush" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ControlSurfaceHoverBrush" Color="{StaticResource ControlSurfaceHoverColor}" />
+      <SolidColorBrush x:Key="ControlBorderBrush" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="ControlBorderHoverBrush" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="ContentForegroundBrush" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="MutedForegroundBrush" Color="{StaticResource TextSecondaryColor}" />
+      <SolidColorBrush x:Key="DisabledForegroundBrush" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+      <SolidColorBrush x:Key="AccentTintBrush" Color="{StaticResource AccentTintColor}" />
+      <SolidColorBrush x:Key="PrimaryButtonBrush" Color="{StaticResource PrimaryButtonColor}" />
+      <SolidColorBrush x:Key="PrimaryButtonHoverBrush" Color="{StaticResource PrimaryButtonHoverColor}" />
+      <SolidColorBrush x:Key="PrimaryButtonBorderBrush" Color="{StaticResource PrimaryButtonBorderColor}" />
+      <SolidColorBrush x:Key="PrimaryButtonForegroundBrush" Color="{StaticResource PrimaryButtonTextColor}" />
+      <SolidColorBrush x:Key="SecondaryButtonBrush" Color="{StaticResource SecondaryButtonColor}" />
+      <SolidColorBrush x:Key="SecondaryButtonHoverBrush" Color="{StaticResource SecondaryButtonHoverColor}" />
+      <SolidColorBrush x:Key="QuietHoverBrush" Color="{StaticResource QuietHoverColor}" />
+      <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+      <SolidColorBrush x:Key="DangerTintBrush" Color="{StaticResource DangerTintColor}" />
+      <SolidColorBrush x:Key="CheckFillBrush" Color="{StaticResource CheckFillColor}" />
+      <SolidColorBrush x:Key="CheckGlyphBrush" Color="{StaticResource CheckGlyphColor}" />
+      <SolidColorBrush x:Key="ButtonBackground" Color="{StaticResource SecondaryButtonColor}" />
+      <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{StaticResource SecondaryButtonHoverColor}" />
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ButtonForeground" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="{StaticResource SurfaceBorderColor}" />
+      <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{StaticResource ControlSurfaceHoverColor}" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="{StaticResource SurfaceBorderColor}" />
+      <SolidColorBrush x:Key="ComboBoxForegroundDisabled" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="{StaticResource TextSecondaryColor}" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource SurfaceColor}" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="{StaticResource ControlSurfaceHoverColor}" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{StaticResource ControlSurfaceHoverColor}" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="{StaticResource ControlBorderColor}" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{StaticResource AccentColor}" />
+      <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="{StaticResource SurfaceBorderColor}" />
+      <SolidColorBrush x:Key="TextControlForeground" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{StaticResource TextDisabledColor}" />
+      <SolidColorBrush x:Key="CheckBoxForegroundUnchecked" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="CheckBoxForegroundChecked" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="{StaticResource ControlSurfaceColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="{StaticResource ControlSurfaceHoverColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="{StaticResource ControlBorderHoverColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="{StaticResource TextSecondaryColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="{StaticResource CheckFillColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="{StaticResource TextSecondaryColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="{StaticResource CheckFillColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="{StaticResource CheckFillColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="{StaticResource TextSecondaryColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="{StaticResource CheckGlyphColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="{StaticResource CheckGlyphColor}" />
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="{StaticResource CheckGlyphColor}" />
+      <SolidColorBrush x:Key="ProgressBarForeground" Color="{StaticResource AccentColor}" />
+      <SolidColorBrush x:Key="ProgressBarBackground" Color="{StaticResource ControlSurfaceColor}" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- Media overlays sit on video in either theme, so they keep fixed light-on-dark values. -->
+  <SolidColorBrush x:Key="OverlayScrimBrush" Color="#CC18191B" />
+  <SolidColorBrush x:Key="OverlayForegroundBrush" Color="#D9FFFFFF" />
+  <SolidColorBrush x:Key="CropShadeBrush" Color="#18000000" />
+  <SolidColorBrush x:Key="CropOuterBrush" Color="#000000" />
+  <SolidColorBrush x:Key="CropInnerBrush" Color="#FFFFFF" />
+
+</ResourceDictionary>
