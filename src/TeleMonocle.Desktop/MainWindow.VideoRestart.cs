@@ -31,8 +31,7 @@ public sealed partial class MainWindow
             if (_closing || _viewModel.IsBusy || !ReferenceEquals(session, _playback) || _videoRestart is not { } request) return;
             StopPlaybackUpdates();
             _videoEnded = false;
-            var index = AudioTrackBox.SelectedIndex;
-            int? track = index >= 0 && index < _audioTracks.Length ? _audioTracks[index].Id : null;
+            var track = PlaybackAudioTrackId;
             await session.RestartVideoAsync(Math.Min(request.Position, TrimLength - 1), !request.Play, SelectedSpeed, track, _subtitleTrackOverride);
             if (_closing || _viewModel.IsBusy || _videoRestart is not { } latest) return;
 

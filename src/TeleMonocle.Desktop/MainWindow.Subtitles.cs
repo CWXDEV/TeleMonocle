@@ -21,15 +21,15 @@ public sealed partial class MainWindow
 
             var position = _videoRestart?.Position ?? (_playback is null ? 0 : SeekPosition);
             if (_duration > TimeSpan.Zero) position = Math.Min(position, (long)_duration.TotalMilliseconds - 1);
-            var audioIndex = AudioTrackBox.SelectedIndex;
-            int? audioTrack = audioIndex >= 0 && audioIndex < _audioTracks.Length ? _audioTracks[audioIndex].Id : null;
+            // The restarted app reopens the original file: request its track ids, not the mixed copy's.
+            var audioTrack = OriginalAudioTrackId;
             var subtitleIndex = SubtitleTrackBox.SelectedIndex;
             int? subtitleTrack = subtitleIndex == 0 ? -1 :
                 subtitleIndex > 0 && subtitleIndex <= _subtitleTracks.Length ? _subtitleTracks[subtitleIndex - 1].Id : null;
             var playing = _videoRestart?.Play ?? (_viewModel.IsPlaying && _playback?.Player.State != VLCState.Ended);
             Program.Restart(new PlaybackRestartState(
                 _path, _viewModel.Queue.Select(entry => entry.Path).ToArray(), _queueIndex, Math.Max(0, position),
-                playing, SelectedSpeed, audioTrack, _subtitleTrackOverride ?? subtitleTrack,
+                playing, SelectedSpeed, audioTrack, _mixedSource is null ? _subtitleTrackOverride ?? subtitleTrack : null,
                 WindowState == WindowState.FullScreen));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or

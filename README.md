@@ -57,7 +57,7 @@ Choose **Edit** in the playback controls. Drag the start and end handles on the 
 Enable **Crop video** and drag inside the box to move it. Drag an edge or corner to resize it. **Save copy** keeps the area inside the box using **Accurate export**.
 
 - **Fast copy** retains the streams and may cut at nearby keyframes.
-- **Accurate export** re-encodes to MP4 or WebM with one audio track. It omits extra tracks, subtitles, and metadata and rejects detected HDR.
+- **Accurate export** re-encodes to MP4 or WebM with the checked audio tracks mixed into one. It omits other tracks, subtitles, and metadata and rejects detected HDR.
 
 The Windows portable ZIP includes FFmpeg and ffprobe. For a Windows source build, use the tools script. On Linux or macOS, install FFmpeg and ffprobe with your package manager. [Tool setup](docs/DEVELOPMENT.md#ffmpeg-for-trimming)
 

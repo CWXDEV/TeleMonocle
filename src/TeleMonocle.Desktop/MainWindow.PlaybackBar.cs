@@ -201,7 +201,7 @@ public sealed partial class MainWindow
         }
 
         if (!playing || _viewModel.ShowTrimTools || _viewModel.IsExporting || (_playbackBarVisible && PlaybackBar.IsPointerOver) ||
-            SpeedBox.IsDropDownOpen || AudioTrackBox.IsDropDownOpen || SubtitleTrackButton.Flyout?.IsOpen == true ||
+            SpeedBox.IsDropDownOpen || AudioTrackButton.Flyout?.IsOpen == true || SubtitleTrackButton.Flyout?.IsOpen == true ||
             (_keyboardOnPlaybackBar && PlaybackBar.IsKeyboardFocusWithin))
         {
             ShowPlaybackBar();

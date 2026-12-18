@@ -430,8 +430,18 @@
           <TextBlock Grid.Column="2" Text="{Binding PositionText}" FontFamily="{DynamicResource MonoFont}"
                      VerticalAlignment="Center" Classes="muted caption" />
           <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpacingS}">
-            <ComboBox x:Name="AudioTrackBox" IsVisible="False" IsEnabled="{Binding !IsExporting}" SelectionChanged="AudioTrackChanged"
-                      Width="132" VerticalAlignment="Center" AutomationProperties.Name="Audio track" ToolTip.Tip="Choose the audio track to play" />
+            <Button x:Name="AudioTrackButton" Content="Audio" Classes="quiet" IsVisible="False" IsEnabled="{Binding !IsExporting}"
+                    VerticalAlignment="Center" AutomationProperties.Name="Audio tracks" ToolTip.Tip="Choose which audio tracks to play">
+              <Button.Flyout>
+                <Flyout Placement="TopEdgeAlignedRight" FlyoutPresenterClasses="viewer-menu">
+                  <StackPanel MinWidth="180" MaxWidth="320" Spacing="{DynamicResource SpacingXS}">
+                    <TextBlock Text="Play these audio tracks" Classes="muted caption" />
+                    <StackPanel x:Name="AudioTrackList" />
+                    <TextBlock x:Name="AudioMixNote" Classes="muted caption" TextWrapping="Wrap" IsVisible="False" />
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
             <Button x:Name="SubtitleTrackButton" Content="Subtitles" Classes="quiet" IsVisible="False" IsEnabled="{Binding !IsExporting}"
                     VerticalAlignment="Center">
               <Button.Flyout>

@@ -31,8 +31,6 @@ public sealed partial class MainWindow : Window
     private Task _openTask = Task.CompletedTask;
     private Task _exportTask = Task.CompletedTask;
     private NativePlayback? _playback;
-    private TrackDescription[] _audioTracks = [];
-    private bool _refreshingAudioTracks;
     private NativePlaybackEngine? _playbackEngine;
     private PlaybackVideoView? _videoView;
     private LoadedImage? _image;
@@ -80,6 +78,8 @@ public sealed partial class MainWindow : Window
         WireTrimTimeline();
         WireCropOutline();
         WireVideoOpenRequests();
+        // Remove mixed-audio playback copies a crash left behind.
+        _ = Task.Run(() => AudioTrackMixer.PurgeStale());
         _playbackTimer.Tick += (_, _) => UpdatePlayback();
         _seekTimer.Tick += (_, _) =>
         {
@@ -131,10 +131,11 @@ public sealed partial class MainWindow : Window
             UpdateCropOutline();
             _openCancellation?.Cancel();
             _exportCancellation?.Cancel();
+            _audioMixCancellation?.Cancel();
             _updateCancellation?.Cancel();
             try
             {
-                await Task.WhenAll(_openTask, _exportTask, _updateTask);
+                await Task.WhenAll(_openTask, _exportTask, _updateTask, _audioMixTask);
                 // A cancelled older open can outlive a newer request that failed validation.
                 await _openGate.WaitAsync();
                 try
@@ -322,6 +323,8 @@ public sealed partial class MainWindow : Window
         _image?.Bitmap.Dispose();
         _image = null;
         if (_videoView is not null) _videoView.MediaPlayer = null;
+        var mixedCopy = _mixedSource;
+        _mixedSource = null;
         ResetTrackSelection(keepVideoSurface);
         if (!keepVideoSurface)
         {
@@ -339,16 +342,13 @@ public sealed partial class MainWindow : Window
         _updatingPosition = false;
         await _cropProbeTask;
         if (session is not null) await session.DisposeAsync();
+        AudioTrackMixer.TryDelete(mixedCopy);
     }
 
     private void ResetTrackSelection(bool keepVideoSurface)
     {
-        AudioTrackBox.IsDropDownOpen = false;
+        ResetAudioTracks(keepVideoSurface);
         ResetSubtitleTracks(keepVideoSurface);
-        if (keepVideoSurface) return;
-        _audioTracks = [];
-        AudioTrackBox.ItemsSource = null;
-        AudioTrackBox.IsVisible = false;
     }
 
     private void PlaybackError(NativePlayback session) => Dispatcher.UIThread.Post(() =>
@@ -465,38 +465,6 @@ public sealed partial class MainWindow : Window
         RefreshSubtitleTracks(player);
     });
 
-    private void RefreshAudioTracks(MediaPlayer player)
-    {
-        var tracks = player.AudioTrackDescription.Where(track => track.Id >= 0).ToArray();
-        if (tracks.Length == 0 && _videoRestart is not null) return;
-
-        _refreshingAudioTracks = true;
-        try
-        {
-            if (!tracks.SequenceEqual(_audioTracks))
-            {
-                _audioTracks = tracks;
-                AudioTrackBox.ItemsSource = tracks.Select((track, index) =>
-                    string.IsNullOrWhiteSpace(track.Name) ? $"Audio {index + 1}" : $"Audio {index + 1} · {track.Name}").ToArray();
-                AudioTrackBox.IsVisible = tracks.Length > 1;
-            }
-            var selected = Array.FindIndex(tracks, track => track.Id == player.AudioTrack);
-            AudioTrackBox.SelectedIndex = selected;
-        }
-        finally { _refreshingAudioTracks = false; }
-    }
-
-    private void AudioTrackChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        var index = AudioTrackBox.SelectedIndex;
-        if (_refreshingAudioTracks || _viewModel.IsBusy || _playback?.Player is not { } player ||
-            index < 0 || index >= _audioTracks.Length) return;
-        if (player.SetAudioTrack(_audioTracks[index].Id))
-            return;
-        RefreshAudioTracks(player);
-        _viewModel.Status = "Could not switch the audio track. Start playback and try again.";
-    }
-
     private void Pause()
     {
         if (_videoRestart is { } restart) _videoRestart = (restart.Position, false);
@@ -592,7 +560,7 @@ public sealed partial class MainWindow : Window
         if (!_initialized) return;
         _viewModel.TrimNote = TrimModeBox.SelectedIndex == 0
             ? "Fast copy keeps original quality and tracks. Cuts may shift to nearby keyframes."
-            : "Accurate export re-encodes video with the selected audio track. Extra tracks, subtitles and metadata are omitted. HDR is unsupported.";
+            : "Accurate export re-encodes video with the checked audio tracks mixed together. Other tracks, subtitles and metadata are omitted. HDR is unsupported.";
     }
 
     private async void ExportClick(object? sender, RoutedEventArgs e)
@@ -611,10 +579,8 @@ public sealed partial class MainWindow : Window
             var endAtSourceDuration = _trimEnd is null;
             var crop = ReadCrop();
             var mode = crop is null && TrimModeBox.SelectedIndex == 0 ? TrimMode.FastCopy : TrimMode.Accurate;
-            var audioIndex = AudioTrackBox.SelectedIndex;
-            var audioTrack = mode == TrimMode.Accurate && audioIndex >= 0 && audioIndex < _audioTracks.Length
-                ? new AudioTrackSelection(audioIndex, _audioTracks.Length)
-                : null;
+            var audioMix = mode == TrimMode.Accurate && _audioMix is { } mix && mix.TrackCount == _audioTracks.Length ? mix : null;
+            var audioTrack = audioMix is null ? null : new AudioTrackSelection(audioMix.Primary, audioMix.TrackCount);
             var exporter = new FFmpegExporter(MediaTools.Discover());
             var extension = mode == TrimMode.FastCopy ? Path.GetExtension(source).ToLowerInvariant() : ".mp4";
             _viewModel.IsExporting = true;
@@ -637,6 +603,7 @@ public sealed partial class MainWindow : Window
             var request = new TrimRequest(source, path, range, mode)
             {
                 AudioTrack = audioTrack,
+                AudioMix = audioMix is { IsMixed: true } ? audioMix : null,
                 Crop = crop,
                 EndAtSourceDuration = endAtSourceDuration
             };

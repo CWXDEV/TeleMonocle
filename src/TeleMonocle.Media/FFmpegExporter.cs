@@ -12,7 +12,7 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
     public async Task<MediaProbe> ProbeAsync(string path, CancellationToken cancellationToken)
     {
         var json = await RunAsync(tools.FFprobe,
-            ["-v", "error", "-show_entries", "format=duration:stream=codec_type,color_transfer,duration,width,height,sample_aspect_ratio:stream_side_data=rotation", "-of", "json", Path.GetFullPath(path)],
+            ["-v", "error", "-show_entries", "format=duration:stream=codec_type,color_transfer,duration,width,height,sample_aspect_ratio,channels:stream_side_data=rotation", "-of", "json", Path.GetFullPath(path)],
             null, cancellationToken);
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
@@ -22,6 +22,7 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
         int video = 0, audio = 0, subtitles = 0, width = 0, height = 0;
         var sampleAspectRatio = 1d;
         bool hdr = false;
+        var audioChannels = new List<int>();
         foreach (var stream in root.GetProperty("streams").EnumerateArray())
         {
             var type = stream.GetProperty("codec_type").GetString();
@@ -30,7 +31,11 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
                 if (video == 0) (width, height, sampleAspectRatio) = ReadVideoGeometry(stream);
                 video++;
             }
-            if (type == "audio") audio++;
+            if (type == "audio")
+            {
+                audio++;
+                audioChannels.Add(stream.TryGetProperty("channels", out var channels) && channels.TryGetInt32(out var count) ? count : 2);
+            }
             if (type == "subtitle") subtitles++;
             if (stream.TryGetProperty("color_transfer", out var transfer) && transfer.GetString() is "smpte2084" or "arib-std-b67") hdr = true;
             if (stream.TryGetProperty("duration", out var streamDuration) &&
@@ -42,7 +47,8 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
         {
             VideoWidth = width,
             VideoHeight = height,
-            VideoSampleAspectRatio = sampleAspectRatio
+            VideoSampleAspectRatio = sampleAspectRatio,
+            AudioChannels = audioChannels
         };
     }
 
@@ -83,6 +89,8 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
             if (request.Mode == TrimMode.Accurate && request.AudioTrack is { } track &&
                 (track.Index < 0 || track.Index >= probe.AudioStreams || track.TrackCount != probe.AudioStreams))
                 throw new InvalidDataException("The selected audio track could not be matched for export.");
+            if (request.Mode == TrimMode.Accurate && request.AudioMix is { } mix && mix.TrackCount != probe.AudioStreams)
+                throw new InvalidDataException("The checked audio tracks could not be matched for export.");
             if (request.Mode == TrimMode.Accurate && probe.IsHdr)
                 throw new NotSupportedException("Accurate HDR export is not available yet. Use fast copy to retain the original video.");
             if (request.Mode == TrimMode.Accurate)
@@ -90,7 +98,7 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
 
             var destination = Path.GetFullPath(request.Destination);
             temporary = Path.Combine(Path.GetDirectoryName(destination)!, $".{Path.GetFileNameWithoutExtension(destination)}.{Guid.NewGuid():N}.partial{Path.GetExtension(destination)}");
-            var arguments = BuildArguments(request, temporary);
+            var arguments = BuildArguments(request, temporary, probe.AudioChannels);
             await RunAsync(tools.FFmpeg, arguments, line =>
             {
                 if (line.StartsWith("out_time_us=", StringComparison.Ordinal) &&
@@ -116,7 +124,7 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
         }
     }
 
-    public static IReadOnlyList<string> BuildArguments(TrimRequest request, string output)
+    public static IReadOnlyList<string> BuildArguments(TrimRequest request, string output, IReadOnlyList<int>? audioChannels = null)
     {
         static string Seconds(TimeSpan time) => time.TotalSeconds.ToString("0.#########", CultureInfo.InvariantCulture);
         var arguments = new List<string> { "-hide_banner", "-nostdin", "-v", "error", "-n", "-ss", Seconds(request.Range.Start), "-i", Path.GetFullPath(request.Source), "-t", Seconds(request.Range.Duration) };
@@ -124,8 +132,14 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
             arguments.AddRange(["-map", "0", "-c", "copy", "-map_metadata", "0"]);
         else
         {
-            var audioMap = request.AudioTrack is { } track ? FormattableString.Invariant($"0:a:{track.Index}") : "0:a:0?";
-            arguments.AddRange(["-map", "0:v:0", "-map", audioMap, "-map_metadata", "-1", "-threads", "2"]);
+            if (request.AudioMix is { IsMixed: true } mix)
+                arguments.AddRange(["-filter_complex", AudioTrackMixer.MixFilter(mix, audioChannels), "-map", "0:v:0", "-map", "[mix]"]);
+            else
+            {
+                var audioMap = request.AudioTrack is { } track ? FormattableString.Invariant($"0:a:{track.Index}") : "0:a:0?";
+                arguments.AddRange(["-map", "0:v:0", "-map", audioMap]);
+            }
+            arguments.AddRange(["-map_metadata", "-1", "-threads", "2"]);
             if (request.Crop is { } crop)
                 arguments.AddRange(["-vf", CropFilter(crop)]);
             if (Path.GetExtension(request.Destination).Equals(".webm", StringComparison.OrdinalIgnoreCase))
@@ -163,7 +177,7 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
                 throw new NotSupportedException($"This FFmpeg build does not include the {encoder} encoder.");
     }
 
-    private static async Task<string> RunAsync(string executable, IEnumerable<string> arguments, Action<string>? onLine, CancellationToken cancellationToken)
+    internal static async Task<string> RunAsync(string executable, IEnumerable<string> arguments, Action<string>? onLine, CancellationToken cancellationToken)
     {
         var start = new ProcessStartInfo(executable) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
         foreach (var argument in arguments) start.ArgumentList.Add(argument);

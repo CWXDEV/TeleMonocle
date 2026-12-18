@@ -18,6 +18,8 @@ public sealed record AudioTrackSelection(int Index, int TrackCount);
 public sealed record TrimRequest(string Source, string Destination, TrimRange Range, TrimMode Mode)
 {
     public AudioTrackSelection? AudioTrack { get; init; }
+    /// <summary>Audio tracks to mix into the accurate export. When set, it takes the place of <see cref="AudioTrack"/>.</summary>
+    public AudioTrackMix? AudioMix { get; init; }
     public VideoCrop? Crop { get; init; }
     public bool EndAtSourceDuration { get; init; }
 
@@ -45,6 +47,8 @@ public sealed record MediaProbe(TimeSpan Duration, bool HasVideo, bool HasAudio,
     public int VideoWidth { get; init; }
     public int VideoHeight { get; init; }
     public double VideoSampleAspectRatio { get; init; } = 1;
+    /// <summary>Channel count of each audio stream, in file order.</summary>
+    public IReadOnlyList<int> AudioChannels { get; init; } = [];
 }
 
 public interface IVideoExporter
