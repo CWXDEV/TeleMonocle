@@ -23,7 +23,7 @@ public partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(PlayLabel))]
     private bool _isPlaying;
     [ObservableProperty] private string _positionText = "00:00:00.0 / 00:00:00.0";
-    [ObservableProperty] private string _trimNote = "Fast copy keeps original quality. Cuts may shift to nearby keyframes.";
+    [ObservableProperty] private string _trimNote = "Fast copy keeps original quality and tracks. With several audio tracks checked, their mix is added as the default track. Cuts may shift to nearby keyframes.";
     [ObservableProperty] private bool _cropEnabled;
     [ObservableProperty] private bool _isEmpty = true;
     [ObservableProperty] private bool _isImage;

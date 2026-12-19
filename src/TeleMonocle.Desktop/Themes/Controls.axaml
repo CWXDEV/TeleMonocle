@@ -153,6 +153,37 @@
   <Style Selector="Button.quiet.selected Path.icon">
     <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
   </Style>
+  <!-- Track pickers on the playback bar: a dropdown surface like the speed box, with an icon, label and chevron. -->
+  <Style Selector="Button.picker">
+    <Setter Property="Background" Value="{DynamicResource ControlSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource ContentForegroundBrush}" />
+    <Setter Property="Padding" Value="10,0,8,0" />
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ControlSurfaceHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderHoverBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource ContentForegroundBrush}" />
+    </Style>
+    <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter, ^:flyout-open /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentTintBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource ContentForegroundBrush}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="^ Path.icon">
+      <Setter Property="StrokeThickness" Value="1.4" />
+    </Style>
+    <Style Selector="^ Path.chevron">
+      <Setter Property="Stroke" Value="{DynamicResource MutedForegroundBrush}" />
+    </Style>
+    <Style Selector="^:pointerover Path.chevron, ^:flyout-open Path.chevron, ^:flyout-open Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+    </Style>
+  </Style>
+
 
   <!-- Inputs. -->
   <Style Selector="ComboBox">

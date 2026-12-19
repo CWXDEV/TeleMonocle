@@ -42,7 +42,7 @@ public sealed partial class MainWindow
         _audioTracks = [];
         AudioTrackList.Children.Clear();
         AudioTrackButton.IsVisible = false;
-        AudioTrackButton.Content = "Audio";
+        AudioTrackLabel.Text = AudioTrackNames.Summary(null);
     }
 
     private void CancelAudioMix()
@@ -63,7 +63,7 @@ public sealed partial class MainWindow
             _audioTracks = tracks;
             _audioMix = _playingAudioMix = null;
             ShowAudioTracks(tracks.Select((track, index) =>
-                string.IsNullOrWhiteSpace(track.Name) ? $"Audio {index + 1}" : $"Audio {index + 1} · {track.Name}").ToArray());
+                AudioTrackNames.Label(index, track.Name)).ToArray());
         }
         if (tracks.Length == 0) return;
         var current = Array.FindIndex(tracks, track => track.Id == player.AudioTrack);
@@ -102,9 +102,9 @@ public sealed partial class MainWindow
                 box.IsChecked = box.Tag is int index && _audioMix?.Contains(index) == true;
         }
         finally { _refreshingAudioTracks = false; }
-        var label = _audioMix is { } mix ? "Audio " + string.Join(" + ", mix.Tracks.Select(track => track + 1)) : "Audio";
-        AudioTrackButton.Content = label;
-        AutomationProperties.SetName(AudioTrackButton, label.Replace("Audio", "Audio tracks", StringComparison.Ordinal));
+        var label = AudioTrackNames.Summary(_audioMix);
+        AudioTrackLabel.Text = label;
+        AutomationProperties.SetName(AudioTrackButton, "Audio: " + label);
     }
 
     private void ShowAudioMixProgress(double? fraction)

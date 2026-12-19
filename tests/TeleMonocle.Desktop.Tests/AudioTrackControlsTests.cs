@@ -14,14 +14,16 @@ public sealed class AudioTrackControlsTests
         var window = new MainWindow();
         try
         {
-            window.ShowAudioTracks(["Audio 1 · Game", "Audio 2 · Microphone", "Audio 3"]);
+            window.ShowAudioTracks(["Track 1 · Game", "Track 2 · Microphone", "Track 3"]);
 
             var button = window.FindControl<Button>("AudioTrackButton")!;
             var boxes = window.FindControl<StackPanel>("AudioTrackList")!.Children.OfType<CheckBox>().ToArray();
             Assert.True(button.IsVisible);
-            Assert.Equal("Audio 1", button.Content);
-            Assert.Equal(["Audio 1 · Game", "Audio 2 · Microphone", "Audio 3"], boxes.Select(box => (string)box.Content!));
-            Assert.Equal("Audio 2 · Microphone", AutomationProperties.GetName(boxes[1]));
+            Assert.Equal("Track 1", window.FindControl<TextBlock>("AudioTrackLabel")!.Text);
+            Assert.Contains("picker", button.Classes);
+            Assert.DoesNotContain("quiet", button.Classes);
+            Assert.Equal(["Track 1 · Game", "Track 2 · Microphone", "Track 3"], boxes.Select(box => (string)box.Content!));
+            Assert.Equal("Track 2 · Microphone", AutomationProperties.GetName(boxes[1]));
             Assert.Equal([true, false, false], boxes.Select(box => box.IsChecked == true));
             Assert.Equal(AudioTrackMix.Single(0, 3), window.AudioMix);
         }
@@ -34,7 +36,7 @@ public sealed class AudioTrackControlsTests
         var window = new MainWindow();
         try
         {
-            window.ShowAudioTracks(["Audio 1"]);
+            window.ShowAudioTracks(["Track 1"]);
             Assert.False(window.FindControl<Button>("AudioTrackButton")!.IsVisible);
         }
         finally { window.Close(); }
@@ -46,7 +48,7 @@ public sealed class AudioTrackControlsTests
         var window = new MainWindow();
         try
         {
-            window.ShowAudioTracks(["Audio 1", "Audio 2"]);
+            window.ShowAudioTracks(["Track 1", "Track 2"]);
             var first = window.FindControl<StackPanel>("AudioTrackList")!.Children.OfType<CheckBox>().First();
 
             first.IsChecked = false;
@@ -63,7 +65,7 @@ public sealed class AudioTrackControlsTests
         var window = new MainWindow();
         try
         {
-            window.ShowAudioTracks(["Audio 1", "Audio 2"]);
+            window.ShowAudioTracks(["Track 1", "Track 2"]);
             var second = window.FindControl<StackPanel>("AudioTrackList")!.Children.OfType<CheckBox>().Last();
 
             second.IsChecked = true;

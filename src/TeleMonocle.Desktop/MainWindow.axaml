@@ -430,8 +430,13 @@
           <TextBlock Grid.Column="2" Text="{Binding PositionText}" FontFamily="{DynamicResource MonoFont}"
                      VerticalAlignment="Center" Classes="muted caption" />
           <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpacingS}">
-            <Button x:Name="AudioTrackButton" Content="Audio" Classes="quiet" IsVisible="False" IsEnabled="{Binding !IsExporting}"
+            <Button x:Name="AudioTrackButton" Classes="picker" IsVisible="False" IsEnabled="{Binding !IsExporting}"
                     VerticalAlignment="Center" AutomationProperties.Name="Audio tracks" ToolTip.Tip="Choose which audio tracks to play">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Path Classes="icon" Data="M 0,4 H 2.5 L 6,1 V 11 L 2.5,8 H 0 Z M 8.5,3.5 Q 10.5,6 8.5,8.5" VerticalAlignment="Center" />
+                <TextBlock x:Name="AudioTrackLabel" Text="Audio" VerticalAlignment="Center" />
+                <Path Classes="icon chevron" Data="M 0,0 L 4,4 L 8,0" VerticalAlignment="Center" Margin="2,1,0,0" />
+              </StackPanel>
               <Button.Flyout>
                 <Flyout Placement="TopEdgeAlignedRight" FlyoutPresenterClasses="viewer-menu">
                   <StackPanel MinWidth="180" MaxWidth="320" Spacing="{DynamicResource SpacingXS}">
@@ -442,8 +447,13 @@
                 </Flyout>
               </Button.Flyout>
             </Button>
-            <Button x:Name="SubtitleTrackButton" Content="Subtitles" Classes="quiet" IsVisible="False" IsEnabled="{Binding !IsExporting}"
-                    VerticalAlignment="Center">
+            <Button x:Name="SubtitleTrackButton" Classes="picker" IsVisible="False" IsEnabled="{Binding !IsExporting}"
+                    VerticalAlignment="Center" AutomationProperties.Name="Subtitles" ToolTip.Tip="Choose subtitles">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Path Classes="icon" Data="M 1,1 H 13 V 10 H 1 Z M 3.5,6 H 6.5 M 8,6 H 10.5 M 3.5,8 H 10.5" VerticalAlignment="Center" />
+                <TextBlock Text="Subtitles" VerticalAlignment="Center" />
+                <Path Classes="icon chevron" Data="M 0,0 L 4,4 L 8,0" VerticalAlignment="Center" Margin="2,1,0,0" />
+              </StackPanel>
               <Button.Flyout>
                 <Flyout Placement="TopEdgeAlignedRight" FlyoutPresenterClasses="viewer-menu">
                   <ComboBox x:Name="SubtitleTrackBox" MinWidth="180" MaxWidth="320" HorizontalAlignment="Stretch"

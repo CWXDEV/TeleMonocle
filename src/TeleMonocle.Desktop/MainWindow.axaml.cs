@@ -559,7 +559,7 @@ public sealed partial class MainWindow : Window
     {
         if (!_initialized) return;
         _viewModel.TrimNote = TrimModeBox.SelectedIndex == 0
-            ? "Fast copy keeps original quality and tracks. Cuts may shift to nearby keyframes."
+            ? "Fast copy keeps original quality and tracks. With several audio tracks checked, their mix is added as the default track. Cuts may shift to nearby keyframes."
             : "Accurate export re-encodes video with the checked audio tracks mixed together. Other tracks, subtitles and metadata are omitted. HDR is unsupported.";
     }
 
@@ -579,8 +579,8 @@ public sealed partial class MainWindow : Window
             var endAtSourceDuration = _trimEnd is null;
             var crop = ReadCrop();
             var mode = crop is null && TrimModeBox.SelectedIndex == 0 ? TrimMode.FastCopy : TrimMode.Accurate;
-            var audioMix = mode == TrimMode.Accurate && _audioMix is { } mix && mix.TrackCount == _audioTracks.Length ? mix : null;
-            var audioTrack = audioMix is null ? null : new AudioTrackSelection(audioMix.Primary, audioMix.TrackCount);
+            var audioMix = _audioMix is { } mix && mix.TrackCount == _audioTracks.Length ? mix : null;
+            var audioTrack = mode == TrimMode.Accurate && audioMix is not null ? new AudioTrackSelection(audioMix.Primary, audioMix.TrackCount) : null;
             var exporter = new FFmpegExporter(MediaTools.Discover());
             var extension = mode == TrimMode.FastCopy ? Path.GetExtension(source).ToLowerInvariant() : ".mp4";
             _viewModel.IsExporting = true;

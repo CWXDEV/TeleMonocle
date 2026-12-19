@@ -89,7 +89,7 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
             if (request.Mode == TrimMode.Accurate && request.AudioTrack is { } track &&
                 (track.Index < 0 || track.Index >= probe.AudioStreams || track.TrackCount != probe.AudioStreams))
                 throw new InvalidDataException("The selected audio track could not be matched for export.");
-            if (request.Mode == TrimMode.Accurate && request.AudioMix is { } mix && mix.TrackCount != probe.AudioStreams)
+            if (request.AudioMix is { IsMixed: true } mix && mix.TrackCount != probe.AudioStreams)
                 throw new InvalidDataException("The checked audio tracks could not be matched for export.");
             if (request.Mode == TrimMode.Accurate && probe.IsHdr)
                 throw new NotSupportedException("Accurate HDR export is not available yet. Use fast copy to retain the original video.");
@@ -128,7 +128,21 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
     {
         static string Seconds(TimeSpan time) => time.TotalSeconds.ToString("0.#########", CultureInfo.InvariantCulture);
         var arguments = new List<string> { "-hide_banner", "-nostdin", "-v", "error", "-n", "-ss", Seconds(request.Range.Start), "-i", Path.GetFullPath(request.Source), "-t", Seconds(request.Range.Duration) };
-        if (request.Mode == TrimMode.FastCopy)
+        if (request.Mode == TrimMode.FastCopy && request.AudioMix is { IsMixed: true } fastMix)
+        {
+            // Video and every original stream are still copied. Only the mix is encoded: it goes first as the default
+            // audio track, so players hear the checked tracks together, and the original tracks follow unchanged.
+            arguments.AddRange(["-filter_complex", AudioTrackMixer.MixFilter(fastMix, audioChannels),
+                "-map", "0:v?", "-map", "[mix]", "-map", "0:a", "-map", "0:s?", "-map", "0:d?", "-map", "0:t?",
+                "-c", "copy", "-c:a:0", FastCopyMixEncoder(request.Destination)]);
+            if (FastCopyMixEncoder(request.Destination) is "aac" or "libopus" or "libmp3lame") arguments.AddRange(["-b:a:0", "256k"]);
+            arguments.AddRange(["-disposition:a:0", "default",
+                "-metadata:s:a:0", "title=" + MixTitle(fastMix), "-metadata:s:a:0", "handler_name=" + MixTitle(fastMix)]);
+            for (var track = 1; track <= fastMix.TrackCount; track++)
+                arguments.AddRange([FormattableString.Invariant($"-disposition:a:{track}"), "0"]);
+            arguments.AddRange(["-map_metadata", "0"]);
+        }
+        else if (request.Mode == TrimMode.FastCopy)
             arguments.AddRange(["-map", "0", "-c", "copy", "-map_metadata", "0"]);
         else
         {
@@ -156,6 +170,18 @@ public sealed class FFmpegExporter(MediaTools tools) : IVideoExporter
         arguments.AddRange(["-progress", "pipe:1", "-nostats", output]);
         return arguments;
     }
+
+    // MP4 and MOV show a track name from handler_name; Matroska and WebM use title.
+    private static string MixTitle(AudioTrackMix mix) => "Mix of tracks " + string.Join(" + ", mix.Tracks.Select(track => track + 1));
+
+    /// <summary>The audio encoder for a fast-copy mix that the destination's container accepts.</summary>
+    public static string FastCopyMixEncoder(string destination) => Path.GetExtension(destination).ToLowerInvariant() switch
+    {
+        ".webm" => "libopus",
+        ".mkv" or ".mka" => "flac",
+        ".avi" => "libmp3lame",
+        _ => "aac"
+    };
 
     private static string CropFilter(VideoCrop crop)
     {

@@ -120,6 +120,52 @@ public sealed partial class AudioTrackMixerTests : IAsyncLifetime
         Assert.DoesNotContain(Directory.GetFiles(AudioTrackMixer.CacheDirectory), file => !before.Contains(file));
     }
 
+    [Theory]
+    [InlineData(".mkv", "srt", "flac")]
+    [InlineData(".mp4", "mov_text", "aac")]
+    public async Task FastCopyAddsTheMixAsTheDefaultTrackAndKeepsTheOriginals(string extension, string subtitleCodec, string mixCodec)
+    {
+        var source = await CreateThreeTrackVideoAsync(extension, subtitleCodec);
+        var output = Path.Combine(_directory, "fast-mix" + extension);
+        await new FFmpegExporter(_tools).ExportAsync(
+            new TrimRequest(source, output, new(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3)), TrimMode.FastCopy)
+            {
+                AudioMix = AudioTrackMix.Of([0, 1], 3)
+            }, null, CancellationToken.None);
+
+        Assert.Equal(["video", "audio", "audio", "audio", "audio", "subtitle"], await StreamTypesAsync(output));
+        var json = await RunAsync(_tools.FFprobe, ["-v", "error", "-select_streams", "a", "-show_entries",
+            "stream=codec_name:stream_disposition=default:stream_tags=title,handler_name", "-of", "json", output]);
+        using var document = JsonDocument.Parse(json);
+        var audio = document.RootElement.GetProperty("streams").EnumerateArray().ToArray();
+        Assert.Equal(mixCodec, audio[0].GetProperty("codec_name").GetString());
+        Assert.Equal("Mix of tracks 1 + 2", audio[0].GetProperty("tags").EnumerateObject()
+            .First(tag => tag.Name.Equals("title", StringComparison.OrdinalIgnoreCase) || tag.Name == "handler_name").Value.GetString());
+        Assert.Equal([1, 0, 0, 0], audio.Select(stream => stream.GetProperty("disposition").GetProperty("default").GetInt32()));
+        Assert.All(audio.Skip(1), stream => Assert.Equal("aac", stream.GetProperty("codec_name").GetString()));
+        var single = await MeanVolumeAsync(source, "0:a:0");
+        var sum = await MeanVolumeAsync(output, "0:a:0");
+        Assert.InRange(sum - single, 2, 4);
+    }
+
+    [Fact]
+    public void FastCopyWithoutAMixStillCopiesEverything()
+    {
+        var arguments = FFmpegExporter.BuildArguments(new TrimRequest("clip.mkv", "out.mkv",
+            new(TimeSpan.Zero, TimeSpan.FromSeconds(1)), TrimMode.FastCopy) { AudioMix = AudioTrackMix.Single(1, 2) }, "out.mkv");
+        Assert.DoesNotContain("-filter_complex", arguments);
+        Assert.Equal(["-map", "0", "-c", "copy"], arguments.SkipWhile(argument => argument != "-map").Take(4));
+    }
+
+    [Theory]
+    [InlineData("x.webm", "libopus")]
+    [InlineData("x.MKV", "flac")]
+    [InlineData("x.avi", "libmp3lame")]
+    [InlineData("x.mov", "aac")]
+    [InlineData("x.mp4", "aac")]
+    public void FastCopyMixUsesAnEncoderTheContainerAccepts(string destination, string encoder) =>
+        Assert.Equal(encoder, FFmpegExporter.FastCopyMixEncoder(destination));
+
     [Fact]
     public async Task AccurateExportMixesTheCheckedTracks()
     {
