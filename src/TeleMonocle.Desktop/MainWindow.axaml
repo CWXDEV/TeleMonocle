@@ -86,7 +86,7 @@
       <Setter Property="BorderThickness" Value="1" />
     </Style>
   </Window.Styles>
-  <Grid x:Name="WindowLayout" RowDefinitions="Auto,Auto,*,Auto">
+  <Grid x:Name="WindowLayout" RowDefinitions="Auto,Auto,Auto,*,Auto">
     <Border x:Name="TitleBar" Grid.Row="0" Background="{DynamicResource WindowBackgroundBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1" Padding="{DynamicResource TitleBarPadding}"
             chrome:WindowDecorationProperties.ElementRole="TitleBar">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
@@ -335,7 +335,19 @@
       </Grid>
     </Border>
 
-    <Border Grid.Row="1" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+    <Border x:Name="UpdateBanner" Grid.Row="1" IsVisible="False" Background="{DynamicResource AccentTintBrush}"
+            BorderBrush="{DynamicResource PrimaryButtonBorderBrush}" BorderThickness="0,0,0,1" Padding="{DynamicResource UpdateBannerPadding}">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpacingS}">
+        <TextBlock x:Name="UpdateBannerMessage" Text="{Binding #UpdateMessage.Text}" FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"
+                   VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        <Button x:Name="BannerUpdateButton" Grid.Column="1" Content="Update and restart app" Classes="banner primary" VerticalAlignment="Center"
+                Click="InstallUpdateClick" />
+        <Button x:Name="PostponeUpdateButton" Grid.Column="2" Content="Postpone update" Classes="banner" VerticalAlignment="Center"
+                Click="PostponeUpdateClick" ToolTip.Tip="Hide this until TeleMonocle next starts" />
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="2" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
             Background="{DynamicResource SurfaceBrush}"
             BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1" Padding="{DynamicResource StatusBarPadding}">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpacingS}">
@@ -347,7 +359,7 @@
       </Grid>
     </Border>
 
-    <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
       <Grid x:Name="MediaStage" Background="{DynamicResource StageBackgroundBrush}" ClipToBounds="True">
         <images:ImageViewport x:Name="ImageView" IsVisible="{Binding IsImage}" />
         <ContentControl x:Name="VideoContainer" IsVisible="{Binding IsVideo}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
@@ -401,7 +413,7 @@
         </Border>
       </Canvas>
     </Popup>
-    <Border x:Name="PlaybackDock" Grid.Row="3" IsVisible="{Binding IsMedia}" Background="{DynamicResource StageBackgroundBrush}" Padding="16,0,16,12">
+    <Border x:Name="PlaybackDock" Grid.Row="4" IsVisible="{Binding IsMedia}" Background="{DynamicResource StageBackgroundBrush}" Padding="16,0,16,12">
       <Border x:Name="PlaybackBar" Classes="card" Padding="{DynamicResource BarPadding}" MaxWidth="850">
         <Border.Transitions>
           <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.18" /></Transitions>
@@ -509,7 +521,7 @@
         </Grid>
       </Border>
     </Border>
-    <Border x:Name="PlaybackFeedbackOverlay" Grid.RowSpan="4" HorizontalAlignment="Center" VerticalAlignment="Center"
+    <Border x:Name="PlaybackFeedbackOverlay" Grid.RowSpan="5" HorizontalAlignment="Center" VerticalAlignment="Center"
             IsHitTestVisible="False" IsVisible="False">
       <Border x:Name="PlaybackFeedback" MinWidth="78" MinHeight="70" Padding="12,10" CornerRadius="{DynamicResource FeedbackCornerRadius}" Background="{DynamicResource OverlayScrimBrush}">
         <StackPanel Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">

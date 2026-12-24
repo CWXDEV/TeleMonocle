@@ -23,6 +23,7 @@
   <Thickness x:Key="BarPadding">12,6</Thickness>
   <Thickness x:Key="TitleBarPadding">12,4,4,4</Thickness>
   <Thickness x:Key="StatusBarPadding">16,4,8,4</Thickness>
+  <Thickness x:Key="UpdateBannerPadding">16,8,8,8</Thickness>
   <Thickness x:Key="SidePanelPadding">16</Thickness>
   <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
   <x:Double x:Key="SpacingXS">4</x:Double>

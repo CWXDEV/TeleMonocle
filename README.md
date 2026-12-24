@@ -40,7 +40,7 @@ Choose **Settings → Add to Start menu** to list TeleMonocle under **All apps**
 
 ### Update on Windows
 
-In a versioned Windows x64 portable release, choose **Settings → Check for updates**. Enable **Check for updates on startup** to check in the background each time TeleMonocle opens. If a newer release is available, choose **Update and restart** to download and verify it, then replace the packaged files. Your media and settings stay where they are. Close any other TeleMonocle windows before applying an update. Older builds without **Check for updates** need one manual download from the release page. [GitHub releases](https://github.com/CWXDEV/TeleMonocle/releases)
+In a versioned Windows x64 portable release, choose **Settings → Check for updates**. Enable **Check for updates on startup** to check in the background each time TeleMonocle opens. If that check finds a newer release, a banner at the top of the window offers **Update and restart app** and **Postpone update**. Postponing hides the banner until the next time TeleMonocle opens. You can also choose **Update and restart** in Settings. Either way, TeleMonocle downloads and verifies the release, then replaces the packaged files. Your media and settings stay where they are. Close any other TeleMonocle windows before applying an update. Older builds without **Check for updates** need one manual download from the release page. [GitHub releases](https://github.com/CWXDEV/TeleMonocle/releases)
 
 ### Open with on Windows
 

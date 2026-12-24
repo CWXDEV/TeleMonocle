@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -9,6 +10,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 using Xunit;
 
@@ -65,6 +67,76 @@ public sealed class AudioTrackButtonRenderTests
         {
             window.Close();
             Application.Current.Resources.MergedDictionaries.Remove(tokens);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1180, true)]
+    [InlineData(900, true)]
+    [InlineData(900, false)]
+    public async Task UpdateBannerSpansTheTopWithReadableContrast(double width, bool dark)
+    {
+        var tokens = new ResourceInclude(new Uri("avares://TeleMonocle/")) { Source = new Uri("avares://TeleMonocle/Themes/Tokens.axaml") };
+        Application.Current!.Resources.MergedDictionaries.Add(tokens);
+        var window = ThemedWindow();
+        window.Width = width;
+        window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        try
+        {
+            window.ConfigureUpdateControls(new Version(0, 2, 4), true, (_, _) => Task.FromResult<Platforms.ReleaseUpdate?>(
+                new(new Version(0, 2, 5), new Uri(Platforms.GitHubUpdates.Repository), 10, new byte[32])));
+            window.Show();
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            Dispatcher.UIThread.RunJobs();
+
+            var banner = window.FindControl<Border>("UpdateBanner")!;
+            var titleBar = window.FindControl<Border>("TitleBar")!;
+            var postpone = window.FindControl<Button>("PostponeUpdateButton")!;
+            Assert.Equal(titleBar.Bounds.Bottom, banner.Bounds.Top);
+            Assert.Equal(window.ClientSize.Width, banner.Bounds.Width);
+            Assert.True(postpone.TranslatePoint(new Point(postpone.Bounds.Width, 0), window)!.Value.X <= window.ClientSize.Width);
+            var theme = dark ? "dark" : "light";
+            Render(window, $"update-banner-{theme}-{width}.png");
+
+            // WCAG AA: 4.5 for text, 3 for the edge or fill that marks a control.
+            var tint = Solid(banner.Background);
+            AssertContrast(4.5, Solid(window.FindControl<TextBlock>("UpdateBannerMessage")!.Foreground), tint, $"{theme} message");
+            foreach (var button in new[] { window.FindControl<Button>("BannerUpdateButton")!, postpone })
+            {
+                foreach (var state in new[] { "", ":pointerover", ":pressed" })
+                {
+                    if (state.Length > 0) ((IPseudoClasses)button.Classes).Set(state, true);
+                    Dispatcher.UIThread.RunJobs();
+                    var surface = button.GetVisualDescendants().OfType<ContentPresenter>().First(part => part.Name == "PART_ContentPresenter");
+                    Assert.True(surface.BorderThickness.Left >= 1);
+                    AssertContrast(4.5, Solid(surface.Foreground), Solid(surface.Background), $"{theme} {button.Name}{state} text");
+                    AssertContrast(3, Solid(surface.BorderBrush), tint, $"{theme} {button.Name}{state} edge");
+                    if (state == ":pointerover") Render(banner, $"update-banner-{theme}-{width}-{button.Name}-hover.png");
+                    if (state.Length > 0) ((IPseudoClasses)button.Classes).Set(state, false);
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+            Application.Current.Resources.MergedDictionaries.Remove(tokens);
+        }
+    }
+
+    private static Color Solid(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+
+    private static void AssertContrast(double minimum, Color a, Color b, string what)
+    {
+        var (first, second) = (Luminance(a), Luminance(b));
+        var ratio = (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);
+        TestContext.Current.TestOutputHelper?.WriteLine($"{what}: {a} on {b} = {ratio:0.0}");
+        Assert.True(ratio >= minimum, $"{what}: {a} on {b} is {ratio:0.00}, below {minimum}.");
+
+        static double Luminance(Color color) => 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+        static double Linear(byte channel)
+        {
+            var value = channel / 255d;
+            return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
         }
     }
 

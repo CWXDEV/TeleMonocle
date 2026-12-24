@@ -55,6 +55,7 @@ public sealed partial class MainWindow
         }
 
         _titleBarInPopup = fullscreen;
+        RefreshUpdateBanner();
         _hideTitleBar.Stop();
         _closeTitleBarPopup.Stop();
         if (fullscreen)

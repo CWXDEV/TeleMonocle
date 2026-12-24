@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using TeleMonocle.Desktop.Platforms;
 using Xunit;
@@ -47,9 +48,66 @@ public sealed class PortableUpdateTests : IDisposable
             Assert.Equal(enabled ? 1 : 0, calls);
             Assert.Equal(enabled, window.FindControl<Button>("SettingsButton")!.Classes.Contains("selected"));
             var model = Assert.IsType<MainViewModel>(window.DataContext);
-            Assert.Equal(enabled ? "TeleMonocle 0.2.5 is available. Open Settings to update." : "", model.Status);
+            Assert.Equal("", model.Status);
+            Assert.Equal(enabled, window.FindControl<Border>("UpdateBanner")!.IsVisible);
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task StartupBannerOffersTheUpdateUntilPostponed()
+    {
+        var window = await OpenWithUpdate();
+        try
+        {
+            var banner = window.FindControl<Border>("UpdateBanner")!;
+            var update = window.FindControl<Button>("BannerUpdateButton")!;
+            var postpone = window.FindControl<Button>("PostponeUpdateButton")!;
+            var message = window.FindControl<TextBlock>("UpdateBannerMessage")!;
+            var model = Assert.IsType<MainViewModel>(window.DataContext);
+            Assert.True(banner.IsVisible);
+            Assert.Equal("Version 0.2.5 is available.", message.Text);
+            Assert.Equal("Update and restart app", update.Content);
+            Assert.Equal("Postpone update", postpone.Content);
+            Assert.True(update.IsEffectivelyEnabled);
+
+            // The update button reaches the installer, which refuses to start during an export.
+            model.IsExporting = true;
+            update.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal("Wait for the current operation to finish before updating.", message.Text);
+            model.IsExporting = false;
+
+            window.WindowState = WindowState.FullScreen;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(banner.IsVisible);
+            window.WindowState = WindowState.Normal;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(banner.IsVisible);
+
+            postpone.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(banner.IsVisible);
+            window.WindowState = WindowState.FullScreen;
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState = WindowState.Normal;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(banner.IsVisible);
+            Assert.True(window.FindControl<Grid>("UpdateActions")!.IsVisible);
+        }
+        finally { window.Close(); }
+
+        var reopened = await OpenWithUpdate();
+        try { Assert.True(reopened.FindControl<Border>("UpdateBanner")!.IsVisible); }
+        finally { reopened.Close(); }
+    }
+
+    private static async Task<MainWindow> OpenWithUpdate()
+    {
+        var window = new MainWindow();
+        var update = new ReleaseUpdate(new Version(0, 2, 5), new Uri(GitHubUpdates.Repository), 10, new byte[32]);
+        window.ConfigureUpdateControls(new Version(0, 2, 4), true, (_, _) => Task.FromResult<ReleaseUpdate?>(update));
+        window.Show();
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        return window;
     }
 
     [Fact]

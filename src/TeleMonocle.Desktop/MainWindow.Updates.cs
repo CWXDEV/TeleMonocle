@@ -15,6 +15,7 @@ public sealed partial class MainWindow
     private ReleaseUpdate? _availableUpdate;
     private CancellationTokenSource? _updateCancellation;
     private Task _updateTask = Task.CompletedTask;
+    private bool _offerUpdateInBanner;
 
     private void InitializeUpdates()
     {
@@ -55,6 +56,7 @@ public sealed partial class MainWindow
         using var cancellation = new CancellationTokenSource();
         _updateCancellation = cancellation;
         CheckUpdateButton.IsEnabled = false;
+        BannerUpdateButton.IsEnabled = PostponeUpdateButton.IsEnabled = false;
         UpdateActions.IsVisible = false;
         UpdateMessage.Text = "Checking GitHub for updates…";
         try
@@ -67,8 +69,7 @@ public sealed partial class MainWindow
             SettingsButton.Classes.Set("selected", update is not null);
             ToolTip.SetTip(SettingsButton, settingsLabel);
             AutomationProperties.SetName(SettingsButton, settingsLabel);
-            if (onStartup && update is not null && _viewModel.Status.Length == 0)
-                _viewModel.Status = $"TeleMonocle {update.Version} is available. Open Settings to update.";
+            if (onStartup) _offerUpdateInBanner = true;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception error) when (IsUpdateError(error)) { UpdateMessage.Text = "Could not check for updates. " + error.Message; }
@@ -76,9 +77,22 @@ public sealed partial class MainWindow
         {
             _updateCancellation = null;
             CheckUpdateButton.IsEnabled = true;
+            BannerUpdateButton.IsEnabled = PostponeUpdateButton.IsEnabled = true;
             UpdateActions.IsVisible = _availableUpdate is not null;
+            RefreshUpdateBanner();
         }
     }
+
+    // Postponing lasts until the next startup check. Settings still offers the update in the meantime.
+    private void PostponeUpdateClick(object? sender, RoutedEventArgs e)
+    {
+        _offerUpdateInBanner = false;
+        RefreshUpdateBanner();
+    }
+
+    // Full screen is reserved for media, so the banner waits until the window leaves it.
+    private void RefreshUpdateBanner() =>
+        UpdateBanner.IsVisible = _offerUpdateInBanner && _availableUpdate is not null && !_titleBarInPopup;
 
     private async void InstallUpdateClick(object? sender, RoutedEventArgs e)
     {
@@ -97,6 +111,7 @@ public sealed partial class MainWindow
         using var cancellation = new CancellationTokenSource();
         _updateCancellation = cancellation;
         CheckUpdateButton.IsEnabled = InstallUpdateButton.IsEnabled = false;
+        BannerUpdateButton.IsEnabled = PostponeUpdateButton.IsEnabled = false;
         string? work = null;
         try
         {
@@ -122,6 +137,7 @@ public sealed partial class MainWindow
             if (work is not null) await Task.Run(() => PortableUpdater.RemoveWork(work));
             _updateCancellation = null;
             CheckUpdateButton.IsEnabled = InstallUpdateButton.IsEnabled = true;
+            BannerUpdateButton.IsEnabled = PostponeUpdateButton.IsEnabled = true;
         }
     }
 

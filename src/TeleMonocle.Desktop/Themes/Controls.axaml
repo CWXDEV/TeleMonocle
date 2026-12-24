@@ -153,6 +153,28 @@
   <Style Selector="Button.quiet.selected Path.icon">
     <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
   </Style>
+  <!-- Buttons on the tinted update banner. The usual button surfaces nearly match the tint, so these use stronger edges and fills. -->
+  <Style Selector="Button.banner">
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryButtonForegroundBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource ContentForegroundBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter, ^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource PrimaryButtonForegroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource ContentForegroundBrush}" />
+    </Style>
+  </Style>
+  <Style Selector="Button.banner.primary">
+    <Setter Property="Background" Value="{DynamicResource PrimaryButtonForegroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource WindowBackgroundBrush}" />
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter, ^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ContentForegroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ContentForegroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource WindowBackgroundBrush}" />
+    </Style>
+  </Style>
   <!-- Track pickers on the playback bar: a dropdown surface like the speed box, with an icon, label and chevron. -->
   <Style Selector="Button.picker">
     <Setter Property="Background" Value="{DynamicResource ControlSurfaceBrush}" />
